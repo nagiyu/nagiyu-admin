@@ -116,8 +116,10 @@ jobs:
         run: npm run format:check
       - if: success() || failure()
         run: npm run build
-      # AWS の認証なしで合成できる
+      # AWS の認証なしで合成できる。Lambda のスタックは IMAGE_TAG が無いと合成できないが、合成だけで実在のイメージは参照しないため、ダミーを渡す
       - if: success() || failure()
+        env:
+          IMAGE_TAG: synth
         run: |
           npm run synth -- --context env=dev --quiet
           npm run synth -- --context env=prod --quiet
