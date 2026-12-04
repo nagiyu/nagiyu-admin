@@ -1,0 +1,88 @@
+---
+sources:
+  - infra/bin/app.ts
+  - infra/lib/cloudfront-stack.ts
+  - infra/lib/github-actions-stack.ts
+  - .github/workflows/deploy.yml
+sources_hash: 17b2025d5bfc53308a67b15853fd5a6c532c84272fda2e7ec1efc40359f425fa
+---
+
+# Admin のデプロイ先
+
+Admin は、Web アプリ (Lambda の Function URL を CloudFront で配信) と、アラームの取り込みと通知を行うバッチ Lambda を AWS に載せる。dev と prod の両方にデプロイする。
+
+## ホスト名
+
+| 環境 | ホスト名 |
+|---|---|
+| dev | `admin.dev.nagiyu.com` |
+| prod | `admin.nagiyu.com` |
+
+DNS レコードは、dev は CloudFront の基底スタックが、prod は shared の CNAME が作る。詳しくは nagiyu-platform の [DNS レコードの作り方](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/specs/deploy.md#dns-レコードの作り方) を参照。
+
+## スタック
+
+`infra/bin/app.ts` が、次の順に作る。環境は CDK の context `env` (既定は `dev`) で決まり、`{Env}` は `Dev` または `Prod`。dev と prod は別の AWS アカウントにある。
+
+| 順 | スタック | 役割 | 含むリソース |
+|---|---|---|---|
+| 1 | `NagiyuAdminECR{Env}` | Web アプリのイメージの置き場 | ECR リポジトリ |
+| 2 | `NagiyuAdminLambda{Env}` | Web アプリの実行 | Lambda (Function URL つき) |
+| 3 | `NagiyuAdminInfra{Env}` | データと通知の基盤 | SNS トピック、DynamoDB テーブル、Secrets Manager のシークレット ([シークレット](./resource/secrets.md)) |
+| 4 | `NagiyuAdminBatchECR{Env}` | バッチ Lambda のイメージの置き場 | ECR リポジトリ |
+| 5 | `NagiyuAdminBatchLambda{Env}` | アラームの取り込みと通知 | Lambda、SQS キュー |
+| 6 | `NagiyuAdminSelfMonitoring{Env}` | バッチ系の自己監視 | CloudWatch アラーム |
+| 7 | `NagiyuAdminCloudFront{Env}` | Web アプリの配信 | CloudFront、Route53 の ALIAS (dev のみ) |
+| 8 | `NagiyuAdminGitHubActions{Env}` | このリポジトリの GitHub Actions が AWS に入るためのロール | IAM ロール (dev のアカウントは `nagiyu-admin-github-actions-dev` と `-pr`、prod のアカウントは `-prod`) |
+
+CloudFront のスタックは `us-east-1` に固定する (CloudFront の制約)。ほかのスタックのリージョンは、環境変数 `CDK_DEFAULT_REGION` で、未設定なら `us-east-1`。
+
+### GitHub Actions のロール
+
+ロールは、同じ名前の GitHub Environment (`dev` / `prod`) のジョブか、PR のジョブ (`-pr`) だけが引き受けられる。権限は、デプロイが実際に使う操作を、このサービスの資材に絞っている。どのロールにも同じ権限が付く。
+
+| 権限 | 使うところ |
+|---|---|
+| CDK の bootstrap のロール (`cdk-hnb659fds-*`) の引き受け | `cdk diff` と `cdk deploy` |
+| `nagiyu-admin-ecr-{env}` と `nagiyu-admin-batch-ecr-{env}` への push (push の最後に確かめるマニフェストの読み取りを含む) と、ECR のログイン | イメージの push |
+| `nagiyu-auth-nextauth-secret-{env}`、`nagiyu-admin-vapid-{env}` の `secretsmanager:GetSecretValue` | `cdk diff` と `cdk deploy` に渡す context |
+| `NagiyuAdmin*` のスタックの `cloudformation:DescribeStacks` | スタックの出力の読み取り |
+| タグ `Service` が `admin`、`Environment` が環境名の CloudFront のディストリビューションの `cloudfront:CreateInvalidation` と `cloudfront:GetInvalidation` | CloudFront のキャッシュの削除と、その完了を待つこと |
+| public ECR のログイン | イメージのビルド (ベースイメージの pull) |
+
+自分の資材の外に及ぶのは、auth の NextAuth のシークレットの読み取りだけである。CloudFront の権限をディストリビューションの ID ではなくタグで絞るのは、ロールのスタックが CloudFront のスタックから独立していて、ID を引けないためである。
+
+ロールができるまで CI は AWS に入れないため、スタックを最初に作るときは、合成したテンプレートを人が CloudFormation の画面から上げる。
+
+CDK の bootstrap は、デプロイでは行わない。ロールは bootstrap のロールを引き受けるだけで、bootstrap のスタックを作る権限を持たない。
+
+## デプロイの流れ
+
+`.github/workflows/deploy.yml` が行う。
+
+| 項目 | 内容 |
+|---|---|
+| トリガー | develop・`integration/**`・master への push (文書・テスト・検査のワークフローなど、デプロイする資材に関わらないものだけの変更では走らない)。手動実行 (環境と、差分を見るだけ (`diff`) かデプロイまで行う (`deploy`) かを選ぶ) |
+| デプロイ先の環境 | 手動実行は選んだ環境。master への push は prod、それ以外の push は dev |
+| AWS の認証 | デプロイ先の環境と同じ名前の GitHub Environment の変数 `AWS_ROLE_ARN` のロール |
+| 並行実行 | 環境ごとに直列化する。実行中の run は止めず、待機中は最新だけ残す |
+| イメージのタグ | コミットの SHA。web と batch で同じ |
+| 版 | web の `package.json` の `version`。web のイメージのビルドと、CDK に渡す `APP_VERSION` に使う |
+
+```mermaid
+flowchart TD
+    A[diff<br/>全スタックの差分] --> B[infrastructure-base<br/>ロール・ECR 2 つ・Infra]
+    B --> C[build<br/>web と batch のイメージ]
+    C --> D[infrastructure-app<br/>全スタック]
+    D --> E[verify<br/>ヘルスチェック・キャッシュの削除]
+```
+
+| ジョブ | 内容 |
+|---|---|
+| `diff` | シークレットを取り出し、全スタックの `cdk diff` をログに残す。手動実行で `diff` を選んだときは、ここで終わる |
+| `infrastructure-base` | ロール・Web の ECR・バッチの ECR・Infra のスタックをデプロイする。ロールに足した権限が、同じ実行の後続のジョブから効くよう、ロールのスタックを先に置く。Infra は、後のジョブが読むシークレットを持つ |
+| `build` | ECR のスタックの出力からリポジトリを取り出し、web と batch のイメージを並行してビルドして push する |
+| `infrastructure-app` | シークレットを取り出し、全スタックをデプロイする (`--all`) |
+| `verify` | CloudFront のスタックの出力からディストリビューションのドメイン名を取り出し、そのドメインの `/api/health` が 200 を返すまで確かめる。そのあと、ディストリビューションのキャッシュを全パス (`/*`) 削除し、完了を待つ |
+
+シークレットの値は、CDK の context で渡す ([シークレット](./resource/secrets.md#環境変数))。渡さないと仮の値 `PLACEHOLDER` で合成される。

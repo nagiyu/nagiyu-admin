@@ -1,0 +1,122 @@
+import { render, screen } from '@testing-library/react';
+import ErrorsListPage from '@/app/(protected)/errors/page';
+import { createErrorEventReader } from '@nagiyu/admin-core';
+import { getSession } from '@/lib/auth/session';
+
+jest.mock('@nagiyu/aws', () => ({
+  getDynamoDBDocumentClient: jest.fn(),
+}));
+
+jest.mock(
+  '@nagiyu/admin-core',
+  () => ({
+    createErrorEventReader: jest.fn(),
+  }),
+  { virtual: true }
+);
+
+jest.mock('@/lib/auth/session', () => ({
+  getSession: jest.fn(),
+}));
+
+jest.mock('next/navigation', () => ({
+  redirect: jest.fn(),
+}));
+
+// 期間セレクトは検証の関心外 (クライアント側の挙動) なのでスタブ化する
+jest.mock('@/components/errors/PeriodFilterSelect', () => ({
+  __esModule: true,
+  default: () => <div>PeriodFilterSelectMock</div>,
+}));
+
+const mockCreateErrorEventReader = createErrorEventReader as jest.MockedFunction<
+  typeof createErrorEventReader
+>;
+const mockGetSession = getSession as jest.MockedFunction<typeof getSession>;
+
+const sampleEvent = {
+  eventId: 'evt-1',
+  serviceId: 'stock-tracker',
+  source: 'cloudwatch-alarm',
+  severity: 'error',
+  title: '正常な記録',
+  message: 'メッセージ',
+  context: '{}',
+  occurredAt: Date.parse('2026-05-06T00:00:00.000Z'),
+};
+
+describe('ErrorsListPage', () => {
+  const mockList = jest.fn();
+
+  const renderPage = async () => {
+    const element = await ErrorsListPage({ searchParams: Promise.resolve({}) });
+    render(element as React.ReactElement);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.USE_IN_MEMORY_DB = 'true';
+    mockGetSession.mockResolvedValue({
+      user: { id: 'u', email: 'admin@example.com', name: 'Admin', roles: ['admin'] },
+      expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    } as Awaited<ReturnType<typeof getSession>>);
+    mockCreateErrorEventReader.mockReturnValue({
+      list: mockList,
+    } as unknown as ReturnType<typeof createErrorEventReader>);
+  });
+
+  it('読めない記録が無ければ警告を出さない', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage();
+
+    expect(screen.getByText('正常な記録')).toBeInTheDocument();
+    expect(screen.queryByText(/読めない記録が/)).not.toBeInTheDocument();
+  });
+
+  it('読めない記録があれば、件数と記録ごとの内訳を警告として一覧の上に出す', async () => {
+    mockList.mockResolvedValue({
+      items: [sampleEvent],
+      unreadable: [
+        {
+          serviceId: 'admin',
+          occurredAt: Date.parse('2026-05-06T00:00:00.000Z'),
+          eventId: 'evt-bad',
+          reason: 'Severity が不正です',
+        },
+        { reason: 'キーが読めません' },
+      ],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '読めない記録が 2 件あります。一覧には出していません。'
+    );
+    expect(
+      screen.getByText(
+        'サービス: admin / 発生時刻: 2026/05/06 09:00:00 / ID: evt-bad / 理由: Severity が不正です'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('サービス: 不明 / 発生時刻: 不明 / ID: 不明 / 理由: キーが読めません')
+    ).toBeInTheDocument();
+    expect(screen.getByText('正常な記録')).toBeInTheDocument();
+    // 読めない記録に詳細リンクは付けない
+    expect(screen.getAllByRole('link', { name: '詳細' })).toHaveLength(1);
+  });
+
+  it('読めた記録が 0 件で読めない記録だけのときは、警告と「エラー履歴がありません」の両方を出す', async () => {
+    mockList.mockResolvedValue({
+      items: [],
+      unreadable: [{ reason: '不正' }],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('読めない記録が 1 件あります');
+    expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
+  });
+});
