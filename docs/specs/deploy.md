@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: 10c6077ab2b9e4207b161d908233ea5dad1d102a1c9434ca04f8b21174aa2890
+sources_hash: 17b2025d5bfc53308a67b15853fd5a6c532c84272fda2e7ec1efc40359f425fa
 ---
 
 # Admin のデプロイ先
@@ -62,8 +62,8 @@ CDK の bootstrap は、デプロイでは行わない。ロールは bootstrap 
 
 | 項目 | 内容 |
 |---|---|
-| トリガー | 手動実行 (環境と、差分を見るだけ (`diff`) かデプロイまで行う (`deploy`) かを選ぶ) |
-| デプロイ先の環境 | 選んだ環境 |
+| トリガー | develop・`integration/**`・master への push (文書・テスト・検査のワークフローなど、デプロイする資材に関わらないものだけの変更では走らない)。手動実行 (環境と、差分を見るだけ (`diff`) かデプロイまで行う (`deploy`) かを選ぶ) |
+| デプロイ先の環境 | 手動実行は選んだ環境。master への push は prod、それ以外の push は dev |
 | AWS の認証 | デプロイ先の環境と同じ名前の GitHub Environment の変数 `AWS_ROLE_ARN` のロール |
 | 並行実行 | 環境ごとに直列化する。実行中の run は止めず、待機中は最新だけ残す |
 | イメージのタグ | コミットの SHA。web と batch で同じ |
