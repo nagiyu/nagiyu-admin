@@ -7,7 +7,7 @@ import type { DynamoDBClient, CreateTableCommandInput } from '@aws-sdk/client-dy
 import { createTable as createTableBase } from '@nagiyu/aws/testing';
 
 /**
- * infra/admin/lib/dynamodb-stack.ts の本番テーブル定義と合わせたスキーマ。
+ * infra/lib/dynamodb-stack.ts の本番テーブル定義と合わせたスキーマ。
  * EndpointIndex のソートキーが GSI1SK である点も本番に合わせる。
  * TableName はプレースホルダで、作成時に実際の名前で上書きする。
  */
@@ -46,7 +46,7 @@ export const ADMIN_TABLE_SCHEMA: CreateTableCommandInput = {
 };
 
 /**
- * infra/shared/lib/error-events-table-stack.ts の本番テーブル定義のうち、
+ * nagiyu-platform の infra/shared/lib/error-events-table-stack.ts の本番テーブル定義のうち、
  * 読み書きの振る舞いに関わるキー設計 (PK/SK と GSI `AllByOccurredAt`) を写したスキーマ。
  * TableName はプレースホルダで、作成時に実際の名前で上書きする。
  */
