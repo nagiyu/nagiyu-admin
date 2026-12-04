@@ -12,7 +12,8 @@ Admin は、nagiyu プラットフォームの運用者が、全サービスの�
 
 ロールができるまで CI は AWS に入れないので、ロールのスタックは、最初の 1 回だけ人が画面から作る。
 
-1. `infra/` で、ロールのスタックのテンプレートを合成する: `npx cdk synth --context env=dev <接頭辞>GitHubActionsDev`
+1. `infra/` で、ロールのスタックのテンプレートを合成する: `IMAGE_TAG=unused npx cdk synth --context env=dev <接頭辞>GitHubActionsDev`
+    - 合成はアプリ全体に対して行われ、Lambda のスタックがイメージのタグ `IMAGE_TAG` を求める。ロールのスタックはタグを使わないので、値は何でもよい
 2. dev のアカウントの us-east-1 で、CloudFormation の画面からスタックを作る
     - スタック名は、合成したスタックの名前にそろえる
     - パラメータ `BootstrapVersion` は既定のまま

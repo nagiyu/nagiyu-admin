@@ -1,7 +1,12 @@
 import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
-import { GitHubActionsRoles, createCdkBootstrapAssumeRoleStatement } from '@nagiyu/infra-common';
+import {
+  GitHubActionsRoles,
+  createCdkBootstrapAssumeRoleStatement,
+  getEcrRepositoryArn,
+  getEcrRepositoryName,
+} from '@nagiyu/infra-common';
 import { service } from './service';
 
 /**
@@ -22,8 +27,8 @@ export interface GitHubActionsStackProps extends cdk.StackProps {
  *
  * 権限は、デプロイが実際に使う操作を、このサービスの資材に絞って付ける。
  * CDK のデプロイは bootstrap のロールを引き受けて行い、そのほかに
- * スタックの出力の読み取り・public ECR へのログインを、ロールで直接行う。
- * イメージの push など、アプリのスタックに依る権限は、サービスの側で足す。
+ * イメージの push・シークレットの読み取り・スタックの出力の読み取り・CloudFront のキャッシュの削除・
+ * public ECR へのログインを、ロールで直接行う。
  */
 export class GitHubActionsStack extends cdk.Stack {
   public readonly roles: GitHubActionsRoles;
@@ -42,11 +47,60 @@ export class GitHubActionsStack extends cdk.Stack {
       environment,
       policyStatements: [
         createCdkBootstrapAssumeRoleStatement(),
+        // ECR のログインのトークンは、リポジトリを絞れない
+        new iam.PolicyStatement({
+          actions: ['ecr:GetAuthorizationToken'],
+          resources: ['*'],
+        }),
+        new iam.PolicyStatement({
+          // docker push は、層を上げたあとにマニフェストを HEAD で確かめるため、BatchGetImage も要る
+          actions: [
+            'ecr:BatchCheckLayerAvailability',
+            'ecr:BatchGetImage',
+            'ecr:InitiateLayerUpload',
+            'ecr:UploadLayerPart',
+            'ecr:CompleteLayerUpload',
+            'ecr:PutImage',
+          ],
+          // web と batch のイメージを、それぞれのリポジトリに push する
+          resources: [service.serviceName, `${service.serviceName}-batch`].map((name) =>
+            getEcrRepositoryArn(
+              cdk.Aws.REGION,
+              cdk.Aws.ACCOUNT_ID,
+              getEcrRepositoryName(name, environment)
+            )
+          ),
+        }),
+        // デプロイは、NextAuth のシークレットと VAPID キーを読んで CDK の context に渡す。
+        // NextAuth のシークレットは auth の資材だが、認証を使うので避けられない。読み取りだけにする
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          // シークレットの ARN は、名前の後ろに - と 6 文字の乱数が付く
+          resources: [
+            `nagiyu-auth-nextauth-secret-${environment}`,
+            `nagiyu-${service.serviceName}-vapid-${environment}`,
+          ].map(
+            (name) =>
+              `arn:${cdk.Aws.PARTITION}:secretsmanager:${cdk.Aws.REGION}:${cdk.Aws.ACCOUNT_ID}:secret:${name}-??????`
+          ),
+        }),
         new iam.PolicyStatement({
           actions: ['cloudformation:DescribeStacks'],
           resources: [
             `arn:${cdk.Aws.PARTITION}:cloudformation:${cdk.Aws.REGION}:${cdk.Aws.ACCOUNT_ID}:stack/${service.stackPrefix}*/*`,
           ],
+        }),
+        // デプロイの後に、CloudFront のキャッシュを消して、消し終わるまで待つ (wait は GetInvalidation を呼ぶ)。
+        // ディストリビューションの ID はロールのスタックから引けないので、ディストリビューションに付くタグで自分のものに絞る
+        new iam.PolicyStatement({
+          actions: ['cloudfront:CreateInvalidation', 'cloudfront:GetInvalidation'],
+          resources: [`arn:${cdk.Aws.PARTITION}:cloudfront::${cdk.Aws.ACCOUNT_ID}:distribution/*`],
+          conditions: {
+            StringEquals: {
+              'aws:ResourceTag/Service': service.serviceName,
+              'aws:ResourceTag/Environment': environment,
+            },
+          },
         }),
         // public ECR の認証は、資材を持たない (匿名の pull の枠をアカウントの枠に替えるだけ)
         new iam.PolicyStatement({
