@@ -45,3 +45,11 @@ next-env.d.ts
 /playwright-report/
 /playwright/.cache/
 /screenshots/
+
+# core と batch の成果物。上の決まりはルートの直下にしか掛からず、core と batch は自分の .gitignore を持たない (web は持つ)
+/core/node_modules/
+/core/dist/
+/core/coverage/
+/batch/node_modules/
+/batch/dist/
+/batch/coverage/

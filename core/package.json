@@ -1,0 +1,29 @@
+{
+  "name": "@nagiyu/admin-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:contract": "jest --config jest.contract.config.ts",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:contract": "jest --config jest.contract.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/lib-dynamodb": "^3.1063.0",
+    "@nagiyu/aws": "^0.1.1",
+    "@nagiyu/common": "^0.1.1",
+    "sns-validator": "^0.3.5"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1063.0",
+    "@types/sns-validator": "^0.3.3"
+  }
+}
