@@ -13,6 +13,7 @@ Admin は、nagiyu プラットフォームの運用者が、全サービスの�
 | `batch/` | アラームとジョブの失敗をエラーの履歴に書く Lambda と、新しいエラーを Web Push で送る Lambda (`@nagiyu/admin-batch`) |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
+| `.claude/skills/` | Claude のスキル。`exploratory-test` は探索的テストの、Admin に固有の部分 (起動の手順と勘所、偽の DynamoDB) |
 
 core・web・batch は、ルートの `package.json` の npm workspaces で並べている。
 
