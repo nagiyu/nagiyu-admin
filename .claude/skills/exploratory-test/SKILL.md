@@ -1,42 +1,32 @@
 ---
 name: exploratory-test
-description: Admin の探索的テストを回す。探索的テストの Issue を進めるとき、Admin をローカルで起動してブラウザで探索するとき、探索担当のサブエージェントに Admin の起動の手順と勘所を渡すときに使う。Admin の起動の手順と勘所、偽の DynamoDB とエラー履歴の投入のスクリプトを同梱している。
+description: Admin の探索的テストの、サービスに固有の部分。探索的テストの Issue を進めるとき、Admin をローカルで起動してブラウザで探索するとき、探索担当のサブエージェントに Admin の起動の手順と勘所を渡すときに使う。探索担当に渡すパス、起動の手順と勘所、偽の DynamoDB とエラー履歴の投入のスクリプトを持つ。
 ---
 
 # 探索的テスト (Admin)
 
-探索的テストの進め方の指針 (探索担当の回し方、後片付け、起票のルール、探索担当への共通の指示) は、nagiyu-platform の `exploratory-test` スキルにある。このスキルには、Admin に固有の部分 (起動の手順と勘所、偽の DynamoDB) だけを持つ。
-
-## 指針の読み方
-
-nagiyu-platform を `add_repo` で足し (読み取りだけでよい)、develop ブランチの次を読む。
-
-- `.claude/skills/exploratory-test/SKILL.md`: オーケストレーターの手順
-- `.claude/skills/exploratory-test/references/explorer-instructions.md`: 探索担当に渡す共通の指示
-
-指針の中の「`references/services.md` の担当サービスの節」は、このファイルの「起動の手順」と「勘所」に読み替える。探索担当には、共通の指示に続けて、この 2 つの節を貼る。
-
-指針は、全サービスを nagiyu-platform で起動する前提で書いてある。このリポジトリでは、次のように読み替える。
-
-| 指針の書き方 | このリポジトリ |
-|---|---|
-| `<リポジトリルート>/services/<サービス名>/web` | `<ROOT>/web` |
-| `docs/services/<サービス名>/` | `<ROOT>/docs/` |
-| `.github/workflows/<サービス名>-verify.yml` | `<ROOT>/.github/workflows/check.yml` |
-| `.claude/skills/playwright-setup/scripts/install.sh` | 使わない。コンテナに入っている chromium を、`require('<ROOT>/node_modules/@playwright/test')` の `chromium` で使う |
-| 同じサービス内のパッケージのビルド | `npm run build --workspace=@nagiyu/admin-core` |
-| 偽の AWS サーバー (`scripts/fake-aws/`) | このスキルの `scripts/fake-aws/` |
-
-## 起動の手順
+進め方の指針 (準備、探索担当の回し方、後片付け、起票の進め方、探索担当への共通の指示) は、nagiyu-platform の [`exploratory-test`](https://github.com/nagiyu/nagiyu-platform/blob/develop/.claude/skills/exploratory-test/SKILL.md) スキルにある。nagiyu-platform を `add_repo` で足し (読み取りだけでよい)、develop ブランチのそのスキルを読んで進める。このスキルは、指針の言う「サービスのスキル」にあたる。
 
 記号の意味は次のとおり。
 
+- `<ROOT>`: リポジトリルート
 - `<W>`: web に割り当てたポート
 - `<F>`: 偽の DynamoDB に割り当てたポート
-- `<ROOT>`: リポジトリルート
 - `<SCRIPTS>`: このスキルの `scripts` の絶対パス (`<ROOT>/.claude/skills/exploratory-test/scripts`)
 
-起動の形は、共通の指示の「起動手順」の手順 3 を基本にし、ここでは「`.env.test` に足す環境変数」と「事前のビルド」だけを書く。足した環境変数は `.env.test` の値より優先される。
+## 探索担当に渡すパス
+
+| 記号 | 値 |
+|---|---|
+| `<web ディレクトリ>` | `<ROOT>/web` |
+| `<docs ディレクトリ>` | `<ROOT>/docs` |
+| `<CI ワークフロー>` | `<ROOT>/.github/workflows/check.yml` |
+
+## 起動の手順
+
+起動の形は、指針の共通の指示の「起動手順」の手順 3 を基本にし、ここでは「事前のビルド」と「`.env.test` に足す環境変数」だけを書く。足した環境変数は `.env.test` の値より優先される。
+
+事前のビルド: `npm run build --workspace=@nagiyu/admin-core`
 
 `.env.test` に `USE_IN_MEMORY_DB` が無く、足してもエラー履歴の seed 手段が無い。偽の DynamoDB に向けて履歴を投入する。
 
@@ -68,9 +58,7 @@ nagiyu-platform を `add_repo` で足し (読み取りだけでよい)、develop
 
 ### 勘所の足し方
 
-探索担当は、報告の最後に「このサービスを探索するときの勘所」を返す。オーケストレーターは、その中で次回の探索担当の手戻りを減らすものを、この節に足す。コードや既存の E2E を読めば分かることは足さない。
-
-足すときは、探索的テストの Issue の対応として、このファイルを変える Draft の PR を出す。
+探索担当が返す「このサービスを探索するときの勘所」のうち、次回の手戻りを減らすものを、この節に足す。コードや既存の E2E を読めば分かることは足さない。足すときは、探索的テストの Issue の対応として、このファイルを変える Draft の PR を出す。
 
 ## 同梱物
 
