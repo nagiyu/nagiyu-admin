@@ -8,7 +8,7 @@ FROM base AS builder
 WORKDIR /app
 
 # モノレポ全体の package.json とソースをコピー
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY core ./core/
 COPY web ./web/
 COPY batch ./batch/
