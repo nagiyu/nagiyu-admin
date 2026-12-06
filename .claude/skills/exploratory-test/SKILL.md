@@ -31,7 +31,7 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 `.env.test` に `USE_IN_MEMORY_DB` が無く、足してもエラー履歴の seed 手段が無い。偽の DynamoDB に向けて履歴を投入する。
 
 1. 偽の DynamoDB を起動する: `FAKE_DDB_PORT=<F> node <SCRIPTS>/fake-aws/admin-fake-ddb.js` (`setsid` で起動し、グループ ID を控える)
-2. 履歴を投入する: `FAKE_DDB_URL=http://127.0.0.1:<F> node <SCRIPTS>/fake-aws/admin-seed.js`。既定は mapper が受け付ける値だけ (source は `application`)。範囲外の severity を 1 件入れて不正データの挙動を見るときは、`SEED_INVALID=1` を付ける。範囲外の値が 1 件でもあると、一覧 API は全件 500 になる
+2. 履歴を投入する: `FAKE_DDB_URL=http://127.0.0.1:<F> node <SCRIPTS>/fake-aws/admin-seed.js`。既定は mapper が受け付ける値だけ (source は `application`)。範囲外の severity を 1 件入れて不正データの挙動を見るときは、`SEED_INVALID=1` を付ける。範囲外の値は、一覧 API の `unreadable` に入り、画面には警告が出る
 3. web を、`.env.test` に次を足して起動する。
 
     ```
@@ -52,7 +52,10 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 - 偽の DynamoDB は GetItem に対応していて、詳細ページと詳細 API も動く。`POST /__reset` で全テーブルを空にできる (入れ直すときに使う)。
 - キー: PK=`ERROR_EVENT#<サービス>`、SK と GSI1SK=`OCCURRED#<iso>#<id>`、GSI1PK=`ERROR_EVENT_ALL`、GSI 名 `AllByOccurredAt`。
 - ロールは `x-test-user-roles` でサーバーとクライアントのセッションの両方に効く。空のロールは表現できず、既定の admin に戻る。
-- Push は headless の chromium では使えない。`PushManager.prototype.subscribe` を `addInitScript` でモックする。
+- 一覧の期間の既定は 24 時間。seed の全件を見るときは `?period=all` を付ける。
+- Push は headless の chromium では使えない。`addInitScript` で `PushManager.prototype.subscribe`・`getSubscription`・`permissionState` と、`Notification.permission`・`Notification.requestPermission` をモックする。購読の有無を sessionStorage に持たせると、再読み込みしても残せる。
+- 登録 API は、購読の endpoint のホストを許可リストで確かめる。モックの endpoint は `https://fcm.googleapis.com/fcm/send/...` の形にする。許可外のホストだと 400 になる。
+- `.env.test` の `SKIP_AUTH_CHECK=true` では、ミドルウェアの判定 (`users:read` と `/forbidden` へのリダイレクト) がすべて飛ぶ。ローカルでは試せない。
 - 一覧 API が 500 を返すと、同じ errors テーブルへ `serviceId=admin` の事象が書かれ、一覧の件数が変わる。比較の前に `POST /__reset` で消して、seed を入れ直す。
 - 偽の DynamoDB の `/__log` で、GetItem と Query のキーを見られる。
 

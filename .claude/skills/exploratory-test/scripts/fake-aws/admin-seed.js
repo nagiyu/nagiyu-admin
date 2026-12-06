@@ -1,9 +1,9 @@
 // admin のエラー履歴を、admin-fake-ddb.js に投入する。
 // 境界値を一通り含める: 120 件 (ページング)、長大な文字列、HTML / 制御文字、不正な context、
 // 10 日前 / 40 日前 / 未来の日時。
-// 既定の値は @nagiyu/common の ERROR_SOURCES / ERROR_SEVERITIES の範囲内に収める。範囲外の値が 1 件でもあると、
-// mapper が例外を投げて一覧 API 全体が 500 になるため。不正データの挙動を試すときだけ SEED_INVALID=1 で
-// 未知の severity を 1 件足す。
+// 既定の値は @nagiyu/common の ERROR_SOURCES / ERROR_SEVERITIES の範囲内に収める。範囲外の値は、
+// 一覧 API で読めない記録 (unreadable) に分けられ、画面に警告が出る。不正データの挙動を試すときだけ
+// SEED_INVALID=1 で未知の severity を 1 件足す。
 //
 // 実行: node admin-seed.js (不正データも入れるなら SEED_INVALID=1 node admin-seed.js)
 // 環境変数: FAKE_DDB_URL (既定 http://127.0.0.1:18201)、ERROR_EVENTS_TABLE_NAME (既定 errors-local)
