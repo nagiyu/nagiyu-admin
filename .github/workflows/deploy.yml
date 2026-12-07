@@ -23,6 +23,9 @@ on:
       - '*/jest.contract.config.ts'
       # 画面の撮影の仕組み (文書の画像を撮る道具で、デプロイしない)
       - 'capture/**'
+      # docs のサイト (GitHub Pages へは docs-pages-deploy.yml が出す)
+      - 'docs-site/**'
+      - '.github/workflows/docs-pages-deploy.yml'
       - '.github/workflows/check.yml'
       - '.github/workflows/docs-sources.yml'
       - '.github/workflows/npm-weekly-check.yml'
