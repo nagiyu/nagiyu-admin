@@ -13,6 +13,7 @@ Admin は、nagiyu プラットフォームの運用者が、全サービスの�
 | `batch/` | アラームとジョブの失敗をエラーの履歴に書く Lambda と、新しいエラーを Web Push で送る Lambda (`@nagiyu/admin-batch`) |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
 | `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
+| `docs-site/` | `docs/` を GitHub Pages に公開する VitePress のサイト。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
 | `.claude/skills/` | Claude のスキル。`exploratory-test` は探索的テストの、Admin に固有の部分 (起動の手順と勘所、偽の DynamoDB) |
 
@@ -60,6 +61,18 @@ npm run capture -- --screen errors  # 画面を絞る (繰り返して複数指�
 - admin はエラーの履歴を DynamoDB から読み、インメモリの DB への切り替えを持たない。撮影では、偽の DynamoDB (`capture/fake-aws/admin-fake-ddb.js`) を補助のプロセスとして起動し、web をそこへ向ける
 - ファイル名は `<画面>-<状態>-<端末>.png` で、画面の名前は `docs/specs/screen/` の文書の名前にそろえる
 - 同じ環境なら同じ画像になるよう、見た目を固定している。ブラウザの版やフォントが違うと、文字の幅が変わって、折り返しの位置がずれることがある。差分が出たら、画面を変えたせいか、環境のせいかを分けてから載せる
+
+## docs のサイト
+
+`docs/` の文書は、`develop` と `integration/**` に入ると、`.github/workflows/docs-pages-deploy.yml` が https://nagiyu.github.io/nagiyu-admin/ に公開する。手元で見るときは、`docs-site/` で依存を入れて開く。
+
+```sh
+cd docs-site
+npm ci
+npm run dev
+```
+
+文書は `docs/layout.json` の配置のどれかに置く。当たらない場所に置くと、PR の検査とサイトのビルドが落ちる。
 
 ## ブランチとリリース
 
