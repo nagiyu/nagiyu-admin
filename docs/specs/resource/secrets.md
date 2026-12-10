@@ -7,7 +7,7 @@ sources:
   - web/src/app/api/notify/vapid-key/route.ts
   - core/src/notify/web-push-sender.ts
   - web/src/components/notify/NotifyButton.tsx
-sources_hash: f2aebc46e0aed5997857f23d278a9499cec228ee5fd08b0d2843c0411f7e0cfb
+sources_hash: f62cfc9954764fe3e460337d4f6338f2404923b0e62d2183678936dbd16df3f5
 ---
 
 # シークレット
@@ -58,16 +58,16 @@ AWS CLI は、環境ごとに `--profile nagiyu-dev` か `--profile nagiyu-prod`
 
 ### Admin を再デプロイする
 
-値を環境変数へ反映するために、`.github/workflows/deploy.yml` を手動実行する。入力は `environment` (`dev` か `prod`) と `mode` (`deploy`)。手動実行は、`--ref` で指したブランチのコードをそのままデプロイするので、ブランチを必ず指定する。
+値を環境変数へ反映するために、`.github/workflows/deploy.yml` を手動実行する。入力は `environment` (`dev` か `prod`) と `mode` (`deploy`)。dev では、ロックの持ち主にする PR 番号 (`pr-number`) も渡す ([デプロイ先](../deploy.md#dev-のロック))。手動実行は、`--ref` で指したブランチのコードをそのままデプロイするので、ブランチを必ず指定する。
 
 | 環境 | `--ref` | 理由 |
 |---|---|---|
 | prod | `master` | 既定の `develop` から流すと、`develop` のまだリリースしていない資材が本番に出るため |
-| dev | 今 dev に載っている資材のブランチ (dev へ最後にデプロイした run のブランチ) | 既定の `develop` から流すと、`integration/**` の版が載っているときに、その版を上書きするため |
+| dev | 今 dev に載っている資材のブランチ (ロックの置き場の `nagiyu-admin/current` の `branch`) | 既定の `develop` から流すと、`integration/**` の版が載っているときに、その版を上書きするため |
 
 ```bash
 gh workflow run deploy.yml --ref master -f environment=prod -f mode=deploy
-gh workflow run deploy.yml --ref <dev に載っているブランチ> -f environment=dev -f mode=deploy
+gh workflow run deploy.yml --ref <dev に載っているブランチ> -f environment=dev -f mode=deploy -f pr-number=<そのブランチのロックの PR 番号>
 ```
 
 ### VAPID 鍵を入れる・作り直す
