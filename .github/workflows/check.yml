@@ -2,8 +2,9 @@ name: check
 
 # integration/**・develop・master に入る前に、アプリ (core・web・batch) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
 # infra/ は別の npm プロジェクトなので、ジョブを分けて、lint・整形・ビルドと CDK のテンプレートが合成できるかを確かめる。
-# integration/** 向けは Fast、それ以外は Full とし、向き先のブランチで出し分ける。出し分けるのは、ユニットテストのカバレッジの検査と E2E のデバイスだけ。
-# 中身は nagiyu-platform の「サービスの PR 検証」の「Fast と Full の出し分け」に従う
+# capture/ (画面の撮影の仕組み) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型を確かめる。
+# docs-site/ (docs の公開サイト) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型と、サイトがビルドできるかを確かめる。
+# 向き先のブランチによらず、同じ検査 (カバレッジのしきい値つきのユニットテスト、3 デバイスの E2E) を流す
 on:
   pull_request:
     branches: [develop, master, 'integration/**']
@@ -29,10 +30,6 @@ jobs:
       run:
         shell: bash
 
-    env:
-      # integration/** 向け (Fast) はテストだけ、それ以外 (Full) はカバレッジのしきい値つきで流す
-      TEST_SCRIPT: ${{ startsWith(github.base_ref, 'integration/') && 'test' || 'test:coverage' }}
-
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
@@ -45,14 +42,14 @@ jobs:
       - id: build-core
         if: success() || failure()
         run: npm run build --workspace=@nagiyu/admin-core
-      # Full では、カバレッジのしきい値 (各 jest.config.ts) を下回ると、ここで落ちる。
+      # カバレッジのしきい値 (各 jest.config.ts) を下回ると、ここで落ちる。
       # core のビルドが落ちたときにテストまで走らせると、原因ではない失敗が増えるため止める
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/admin-core
+        run: npm run test:coverage --workspace=@nagiyu/admin-core
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/admin
+        run: npm run test:coverage --workspace=@nagiyu/admin
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/admin-batch
+        run: npm run test:coverage --workspace=@nagiyu/admin-batch
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run build --workspace=@nagiyu/admin
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
@@ -124,6 +121,57 @@ jobs:
           npm run synth -- --context env=dev --quiet
           npm run synth -- --context env=prod --quiet
 
+  capture:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: capture
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - if: success() || failure()
+        run: npm run format:check
+      # カバレッジのしきい値 (jest.config.ts) を下回ると、ここで落ちる
+      - if: success() || failure()
+        run: npm run test:coverage
+      # 撮影の本体は単体テストを持たないので、型だけは確かめる
+      - if: success() || failure()
+        run: npx tsc -p .
+
+  docs-site:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: docs-site
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - if: success() || failure()
+        run: npm run format:check
+      # カバレッジのしきい値 (jest.config.ts) を下回ると、ここで落ちる
+      - if: success() || failure()
+        run: npm run test:coverage
+      # VitePress の設定とテーマは単体テストを持たないので、型だけは確かめる
+      - if: success() || failure()
+        run: npx tsc -p .
+      # docs の書き方が VitePress で通ること (壊れたリンク、Vue と衝突する記法、配置に当たらない文書) を確かめる
+      - if: success() || failure()
+        run: npm run build
+
   docker-build:
     name: docker-build (${{ matrix.app }})
     runs-on: ubuntu-latest
@@ -162,7 +210,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_PR_ROLE_ARN }}
           aws-region: us-east-1
 
-      - uses: nagiyu/nagiyu-workflows/.github/actions/build-docker-image@v0.7.0
+      - uses: nagiyu/nagiyu-workflows/.github/actions/build-docker-image@v0.11.0
         with:
           dockerfile: ${{ matrix.app }}/Dockerfile
           image-tag: ${{ github.event.repository.name }}-${{ matrix.app }}-check
@@ -185,8 +233,7 @@ jobs:
       # 1 デバイスの失敗で他のデバイスの結果とレポートが失われないようにする
       fail-fast: false
       matrix:
-        # integration/** 向け (Fast) は chromium-mobile だけ、それ以外 (Full) は 3 デバイス
-        project: ${{ fromJSON(startsWith(github.base_ref, 'integration/') && '["chromium-mobile"]' || '["chromium-mobile","chromium-desktop","webkit-mobile"]') }}
+        project: [chromium-mobile, chromium-desktop, webkit-mobile]
 
     steps:
       - uses: actions/checkout@v4

@@ -1,6 +1,6 @@
 {
   "name": "@nagiyu/admin",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -19,11 +19,11 @@
   },
   "dependencies": {
     "@nagiyu/admin-core": "*",
-    "@nagiyu/aws": "^0.1.1",
-    "@nagiyu/browser": "^0.1.1",
-    "@nagiyu/common": "^0.1.1",
-    "@nagiyu/nextjs": "^0.1.1",
-    "@nagiyu/react": "^0.1.1",
+    "@nagiyu/aws": "^0.2.1",
+    "@nagiyu/browser": "^0.2.2",
+    "@nagiyu/common": "^0.2.1",
+    "@nagiyu/nextjs": "^0.2.2",
+    "@nagiyu/react": "^0.2.2",
     "@nagiyu/ui": "^0.3.0",
     "next-auth": "^5.0.0-beta.32"
   }
