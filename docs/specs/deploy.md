@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: 36cbd437e50153ef59cc486368eae2ceca9e6c929bebf9a1b954ccf9eb6c1da4
+sources_hash: 48434e77dd69d95336a643327648782066bca50109b9da143abd24ac90b41c65
 ---
 
 # Admin のデプロイ先
