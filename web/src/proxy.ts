@@ -2,7 +2,7 @@ import { auth } from './auth';
 import { createAuthMiddleware } from '@nagiyu/nextjs/middleware';
 
 /**
- * Admin サービスのミドルウェア
+ * Admin サービスのプロキシ (Next.js の proxy)
  *
  * Auth サービスから発行された JWT を検証し、`users:read` permission を持つ
  * ロール (admin / user-manager) のユーザーのみアクセスを許可する。未認証ユーザーは
