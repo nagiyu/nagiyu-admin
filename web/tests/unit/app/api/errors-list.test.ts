@@ -62,6 +62,18 @@ describe('GET /api/errors', () => {
     expect(mockList).toHaveBeenCalledWith({ limit: 10, cursor: 'abc123', serviceId: 'admin' });
   });
 
+  it('serviceId の前後の空白を除いて reader.list へ渡す', async () => {
+    await GET(createRequest('?serviceId=%20%20auth%20'));
+
+    expect(mockList).toHaveBeenCalledWith({ limit: 50, serviceId: 'auth' });
+  });
+
+  it('serviceId が空白だけなら指定なしとして扱う', async () => {
+    await GET(createRequest('?serviceId=%20%20'));
+
+    expect(mockList).toHaveBeenCalledWith({ limit: 50 });
+  });
+
   it('items と pagination.lastKey を返す', async () => {
     const items = [{ eventId: 'evt-1' }, { eventId: 'evt-2' }];
     mockList.mockResolvedValue({ items, unreadable: [], nextCursor: 'next-cursor' });

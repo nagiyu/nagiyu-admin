@@ -6,7 +6,7 @@ sources:
   - web/src/app/api/notify/subscribe/route.ts
   - web/src/app/api/notify/vapid-key/route.ts
   - web/src/app/api/notify/sns/route.ts
-sources_hash: e69f0e9ddb10cb4afaa3acb8eaa1d85953b655f9fcb8406fdb2ffb6589ff25a7
+sources_hash: d4ed867e675b7889827b3831e5f7ac9e66aacbaa63dd03dadb6483d8ee5c0602
 ---
 
 # API のエラー応答
