@@ -7,7 +7,7 @@ sources:
   - web/src/components/notify/NotifyButton.tsx
   - web/src/app/layout.tsx
   - web/src/proxy.ts
-sources_hash: 6ec9db02a8adcff69e6e552469036f068bc95cf46c4789a8972b3360cb1732d5
+sources_hash: 8a9315e8d2db8209a5e10090b583ba8440c25a7c4e78b0304a195ddaf51239a4
 ---
 
 # ダッシュボード画面
@@ -109,7 +109,7 @@ sources_hash: 6ec9db02a8adcff69e6e552469036f068bc95cf46c4789a8972b3360cb1732d5
 
 ### 購読の登録 API が失敗したとき
 
-購読の手続きが投げた、登録の失敗のメッセージ (文言は nagiyu/nagiyu-browser の `docs/web-push.md`) を出す。
+購読の手続きが投げた、登録の失敗のメッセージ (文言は nagiyu/nagiyu-browser の `docs/web-push.md`) を出す。ブラウザ側の購読は取り消すので、ボタンは「通知を有効にする」のままで、再読み込みしても変わらない ([Push 購読の経路](../flow/push-subscription.md))。
 
 | スマホ | PC |
 |---|---|
