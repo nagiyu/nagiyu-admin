@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Alert, Typography } from '@mui/material';
 import { Button } from '@nagiyu/ui';
-import { getPushSubscription } from '@nagiyu/browser';
+import { getPushSubscription, unsubscribePush } from '@nagiyu/browser';
 import { usePushSubscription } from '@nagiyu/react';
 
 const SUBSCRIBE_ENDPOINT = '/api/notify/subscribe';
@@ -36,6 +36,10 @@ export default function NotifyButton() {
       await subscribe();
       setMessage(SUCCESS_MESSAGE);
     } catch (error) {
+      // サーバーへの登録が失敗しても、ブラウザ側には購読が残る。残すと、再読み込みのあとに
+      // 「有効」と出て、もう一度押すボタンが出なくなるため、ブラウザの購読を取り消す。
+      // 取り消しの失敗は、元の失敗の表示を優先して握りつぶす。
+      await unsubscribePush().catch(() => undefined);
       setIsError(true);
       setMessage(error instanceof Error ? error.message : ERROR_MESSAGES.UNKNOWN);
     }

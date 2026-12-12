@@ -225,6 +225,64 @@ describe('NotifyButton', () => {
     expect(await screen.findByText('サブスクリプションの登録に失敗しました')).toBeInTheDocument();
   });
 
+  it('購読登録 API が失敗したら、作ったブラウザの購読を取り消し、再読み込みのあとも「通知を有効にする」を出す', async () => {
+    // ブラウザの購読を、作成と取り消しで状態が変わるように持つ
+    let current: { endpoint: string; toJSON: () => unknown; unsubscribe: jest.Mock } | null = null;
+    const unsubscribe = jest.fn(async () => {
+      current = null;
+      return true;
+    });
+    const registration = {
+      pushManager: {
+        getSubscription: jest.fn(async () => current),
+        subscribe: jest.fn(async () => {
+          current = {
+            endpoint: 'https://example.com/push',
+            toJSON: () => ({
+              endpoint: 'https://example.com/push',
+              keys: { p256dh: 'p256dh', auth: 'auth' },
+            }),
+            unsubscribe,
+          };
+          return current;
+        }),
+      },
+    };
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { requestPermission: jest.fn().mockResolvedValue('granted') },
+    });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        register: jest.fn(),
+        getRegistration: jest.fn().mockResolvedValue(registration),
+        ready: Promise.resolve(registration),
+      },
+    });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ publicKey: 'public-key' }) })
+      .mockResolvedValueOnce({ ok: false, status: 400 }) as unknown as typeof fetch;
+
+    const { unmount } = render(<NotifyButton />);
+    await clickEnable();
+
+    expect(await screen.findByText('サブスクリプションの登録に失敗しました')).toBeInTheDocument();
+    expect(registration.pushManager.subscribe).toHaveBeenCalledTimes(1);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '通知を有効にする' })).toBeInTheDocument();
+
+    // 再読み込みに当たる、描画のし直し
+    unmount();
+    render(<NotifyButton />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '通知を有効にする' })).toBeEnabled()
+    );
+    expect(screen.queryByText('このブラウザで通知は有効です')).not.toBeInTheDocument();
+  });
+
   it('購読状態の判定中は「通知を有効にする」を無効で表示する', async () => {
     let resolveRegistration: (value: unknown) => void = () => undefined;
     Object.defineProperty(window, 'Notification', {
