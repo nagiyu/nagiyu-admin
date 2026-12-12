@@ -118,6 +118,35 @@ describe('NotifyButton', () => {
     ).toBeInTheDocument();
   });
 
+  it('ブラウザが投げた英語のメッセージは出さず、既定の文言を出す', async () => {
+    const register = jest.fn().mockResolvedValue({
+      pushManager: {
+        getSubscription: jest.fn().mockResolvedValue(null),
+        subscribe: jest
+          .fn()
+          .mockRejectedValue(new Error('Registration failed - permission denied')),
+      },
+    });
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { requestPermission: jest.fn().mockResolvedValue('granted') },
+    });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { register, getRegistration: jest.fn().mockResolvedValue(null) },
+    });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ publicKey: 'AQAB' }),
+    }) as unknown as typeof fetch;
+
+    render(<NotifyButton />);
+    await clickEnable();
+
+    expect(await screen.findByText('通知設定中にエラーが発生しました')).toBeInTheDocument();
+    expect(screen.queryByText(/Registration failed/)).not.toBeInTheDocument();
+  });
+
   it('通知非対応ブラウザではエラーメッセージを表示する', async () => {
     Object.defineProperty(window, 'Notification', {
       configurable: true,

@@ -17,24 +17,23 @@ import {
 } from '@mui/material';
 import { formatJstDateTime, hasPermission } from '@nagiyu/common';
 import { AccessDeniedView, ErrorAlert } from '@nagiyu/ui';
-import type { ErrorEvent, ErrorSeverity } from '@nagiyu/common';
+import type { ErrorEvent } from '@nagiyu/common';
 import { getDynamoDBDocumentClient } from '@nagiyu/aws';
 import { createErrorEventReader, type ListErrorEventsQuery } from '@nagiyu/admin-core';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
 import { buildUnreadableMessage, formatUnreadableDetail } from '@/lib/errors/unreadable';
+import { buildErrorsListHref } from '@/lib/errors/back-href';
+import {
+  INVALID_CURSOR_WARNING,
+  listWithCursorFallback,
+} from '@/lib/errors/list-with-cursor-fallback';
+import SeverityChip from '@/components/errors/SeverityChip';
 import PeriodFilterSelect from '@/components/errors/PeriodFilterSelect';
 
 const ERROR_MESSAGES = {
   ERROR_EVENTS_TABLE_NAME_REQUIRED: 'ERROR_EVENTS_TABLE_NAME が設定されていません',
 } as const;
-
-const SEVERITY_COLORS: Record<ErrorSeverity, 'info' | 'warning' | 'error'> = {
-  info: 'info',
-  warning: 'warning',
-  error: 'error',
-  critical: 'error',
-};
 
 const PERIOD_PRESETS = [
   { label: '直近 24 時間', value: '24h', hours: 24 },
@@ -106,10 +105,11 @@ function truncateMessage(message: string): string {
   return `${message.slice(0, max)}…`;
 }
 
-function buildDetailHref(event: ErrorEvent): string {
+function buildDetailHref(event: ErrorEvent, backHref: string): string {
   const params = new URLSearchParams({
     at: String(event.occurredAt),
     serviceId: event.serviceId,
+    back: backHref,
   });
   return `/errors/${encodeURIComponent(event.eventId)}?${params.toString()}`;
 }
@@ -133,28 +133,36 @@ export default async function ErrorsListPage({
 
   if (!hasPermission(session.user.roles, 'errors:read')) {
     return (
-      <AccessDeniedView
-        authUrl={process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || ''}
-      />
+      <>
+        <AccessDeniedView
+          authUrl={process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || ''}
+        />
+        <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
+          <Button href="/dashboard" variant="text">
+            ← ダッシュボードへ戻る
+          </Button>
+        </Box>
+      </>
     );
   }
 
   const params = (await searchParams) ?? {};
   const query = buildQueryFromSearchParams(params);
   const reader = getReader();
-  const { items, unreadable, nextCursor } = await reader.list(query);
+  const { result, cursorIgnored } = await listWithCursorFallback(reader, query);
+  const { items, unreadable, nextCursor } = result;
 
   const periodValue = isPeriodPreset(params.period ?? '24h') ? (params.period ?? '24h') : '24h';
 
-  const nextHrefParams = new URLSearchParams();
-  if (params.serviceId) {
-    nextHrefParams.set('serviceId', params.serviceId);
-  }
-  nextHrefParams.set('period', periodValue);
-  if (nextCursor) {
-    nextHrefParams.set('cursor', nextCursor);
-  }
-  const nextHref = nextCursor ? `/errors?${nextHrefParams.toString()}` : null;
+  const nextHref = nextCursor
+    ? buildErrorsListHref({ serviceId: params.serviceId, period: periodValue, cursor: nextCursor })
+    : null;
+  // 詳細から戻ったとき、今の絞り込みと位置を再現する。読めなかった cursor は引き継がない
+  const backHref = buildErrorsListHref({
+    serviceId: params.serviceId,
+    period: periodValue,
+    cursor: cursorIgnored ? undefined : query.cursor,
+  });
 
   return (
     <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
@@ -195,6 +203,8 @@ export default async function ErrorsListPage({
         </form>
       </Paper>
 
+      {cursorIgnored && <ErrorAlert severity="warning" message={INVALID_CURSOR_WARNING} />}
+
       {unreadable.length > 0 && (
         <ErrorAlert
           severity="warning"
@@ -231,11 +241,7 @@ export default async function ErrorsListPage({
                     <Chip label={event.serviceId} size="small" />
                   </TableCell>
                   <TableCell>
-                    <Chip
-                      label={event.severity}
-                      size="small"
-                      color={SEVERITY_COLORS[event.severity]}
-                    />
+                    <SeverityChip severity={event.severity} />
                   </TableCell>
                   <TableCell sx={SUMMARY_CELL_SX}>
                     <Typography variant="body2" component="div" sx={{ fontWeight: 'bold' }}>
@@ -246,7 +252,7 @@ export default async function ErrorsListPage({
                     </Typography>
                   </TableCell>
                   <TableCell sx={NO_WRAP_CELL_SX}>
-                    <Button href={buildDetailHref(event)} size="small" variant="text">
+                    <Button href={buildDetailHref(event, backHref)} size="small" variant="text">
                       詳細
                     </Button>
                   </TableCell>

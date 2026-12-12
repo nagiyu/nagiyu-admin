@@ -2,7 +2,7 @@
  * InMemoryErrorEventReader の単体テスト
  */
 
-import { logger, type ErrorEvent } from '@nagiyu/common';
+import { InvalidInputError, logger, type ErrorEvent } from '@nagiyu/common';
 import { ErrorEventMapper, InMemoryErrorEventWriter, InMemorySingleTableStore } from '@nagiyu/aws';
 import { InMemoryErrorEventReader } from '../../../src/errors/in-memory-reader.js';
 
@@ -98,11 +98,11 @@ describe('InMemoryErrorEventReader', () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it('不正な cursor は先頭から読む', async () => {
+  it.each(['abc', '-1', '1.5', ' 1'])('数字だけでない cursor (%j) は例外', async (cursor) => {
     await put(sampleEvent());
 
-    const result = await reader.list({ cursor: 'abc' });
-    expect(result.items).toHaveLength(1);
+    await expect(reader.list({ cursor: cursor })).rejects.toThrow(InvalidInputError);
+    await expect(reader.list({ cursor: cursor })).rejects.toThrow('cursor が不正な形式です');
   });
 
   it('同じ時刻の複数イベントは SK (eventId) の降順で返す', async () => {

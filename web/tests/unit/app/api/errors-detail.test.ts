@@ -74,6 +74,13 @@ describe('GET /api/errors/{eventId}', () => {
     expect(mockFindById).not.toHaveBeenCalled();
   });
 
+  it('at が Date の範囲を超える数値の場合は 400', async () => {
+    const response = await call('?at=99999999999999999999&serviceId=admin');
+
+    expect(response.status).toBe(400);
+    expect(mockFindById).not.toHaveBeenCalled();
+  });
+
   it('at が無い場合は 400', async () => {
     expect((await call('?serviceId=admin')).status).toBe(400);
   });

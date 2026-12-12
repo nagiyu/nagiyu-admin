@@ -6,7 +6,7 @@ sources:
   - web/src/lib/api-error-reporting.ts
   - core/src/errors/reader.ts
   - core/src/errors/dynamodb-reader.ts
-sources_hash: 99f00d0e374bb19c222f7bee9330e2373ef10513ccd30d9cb620e241cb09acf8
+sources_hash: 5cc96b8b9dc920346c531ba62490929a8c697b9d08f365c48a20036c8d37da28
 ---
 
 # エラー履歴 API
@@ -29,7 +29,7 @@ error-events テーブルに保存された [ErrorEvent](https://github.com/nagi
 | `serviceId` | 任意。指定すると、そのサービスの履歴だけを返す。空なら指定なし |
 | `from`、`to` | 任意。`Date.parse` で読める日時 (ISO 8601 を想定)。その時刻を含む範囲に絞る。`from` が `to` より後ならエラー |
 | `limit` | 任意。1〜100、省略するか空 (`limit=`) なら 50 |
-| `lastKey` | 任意。前のページの応答でもらった `pagination.lastKey` をそのまま渡す。空なら指定なし |
+| `lastKey` | 任意。前のページの応答でもらった `pagination.lastKey` をそのまま渡す。空なら指定なし。同じ `serviceId`、`from`、`to` の問い合わせにだけ使える |
 
 - `limit` と `lastKey` の読み方と応答の形は nagiyu/nagiyu-nextjs の `docs/pagination.md` に従う
 
@@ -60,14 +60,13 @@ error-events テーブルに保存された [ErrorEvent](https://github.com/nagi
 | `from` か `to` が日時として読めない (空文字を含む) | 400 | `INVALID_REQUEST` |
 | `from` が `to` より後 | 400 | `INVALID_REQUEST` |
 | `limit` が数字として読めない、または 1〜100 の範囲外 | 400 | `INVALID_REQUEST` (本文は「limit は 1 から 100 の間で指定してください」) |
-| `lastKey` が読めない (前のページの応答の値をデコードできない) | 400 | `INVALID_REQUEST` |
-| 詳細で `at` が読めない、`serviceId` がない | 400 | `INVALID_REQUEST` |
-| 詳細で `at` が数字だけで、日時の範囲を超える (20 桁など) | 500 | `INTERNAL_ERROR` |
+| `lastKey` が読めない (デコードできない)、または今の問い合わせのキーと合わない | 400 | `INVALID_REQUEST` |
+| 詳細で `at` が読めない (数字だけで日時の範囲を超える値、20 桁など、を含む)、`serviceId` がない | 400 | `INVALID_REQUEST` |
 | 詳細で該当の履歴がない (期限切れで消えたものを含む) | 404 | `NOT_FOUND` |
 | 取得の失敗 (テーブル名の環境変数がない、詳細で保存データが読めないなど) | 500 | `INTERNAL_ERROR` |
 
 - 500 の本文は、一覧が「エラー履歴の取得に失敗しました」、詳細が「エラー詳細の取得に失敗しました」。形は[API のエラー応答](../term/api-error.md)
-- `lastKey` は、base64url の JSON としてデコードできるかだけを確かめる。デコードできても保存先が受け付けない値は 500 になる
+- `lastKey` は、base64url の JSON としてデコードできるかに加えて、中身が今の問い合わせの続きを指すかを確かめる。キーの項目が過不足なく文字列で並び (`serviceId` を指定したときは `PK` と `SK`、しないときは `PK`、`SK`、`GSI1PK`、`GSI1SK`)、パーティションのキーが問い合わせと同じで、並びキーが `OCCURRED#` で始まり、`from` と `to` の範囲に入っていなければ 400 にする。保存先がこれらを受け付けず 500 になるのを避けるため
 
 ## つながり
 

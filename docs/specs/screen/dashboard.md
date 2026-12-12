@@ -5,9 +5,10 @@ sources:
   - web/src/lib/dashboard/user-info.ts
   - web/src/components/dashboard/DashboardRoleCards.tsx
   - web/src/components/notify/NotifyButton.tsx
+  - web/src/lib/notify/push-error.ts
   - web/src/app/layout.tsx
   - web/src/middleware.ts
-sources_hash: 94deebdd51494d1576581871ac200837a04324629979494fcb1bcc84fda2c7b6
+sources_hash: 90e1aef62b1bf82307d37d8715814c8b5378faab864c5bcf3777212da9412e99
 ---
 
 # ダッシュボード画面
@@ -54,7 +55,7 @@ sources_hash: 94deebdd51494d1576581871ac200837a04324629979494fcb1bcc84fda2c7b6
     - 有効化の成功は「通知を有効化しました」(成功の表示)。ボタンは「通知を無効にする」に変わる
     - 無効化の成功は「通知を無効化しました」(成功の表示)。ボタンは「通知を有効にする」に戻る
     - 無効化の失敗は「通知の無効化に失敗しました」(エラーの表示)。原因 (サーバーの削除が失敗した、ネットワークが切れたなど) によらず同じ文言で、ボタンは「通知を無効にする」のまま
-    - 失敗は、エラーの表示。文言は、購読の手続きが投げたエラーのメッセージをそのまま出す (nagiyu/nagiyu-browser の `docs/web-push.md` の失敗したとき)。`Error` でない値が投げられても、hook が `Error` に包んで投げ直す (nagiyu/nagiyu-react の `docs/push-subscription.md`)ので、その値の文字列がそのまま出る。画面の既定の文言「通知設定中にエラーが発生しました」は出ない
+    - 失敗は、エラーの表示。文言は、購読の手続きが投げたエラーのメッセージが、手続きの既知のメッセージ (nagiyu/nagiyu-browser の `docs/web-push.md` の失敗したとき) のどれかに一致するときだけ、それを出す。それ以外 (ブラウザが投げた `Registration failed - permission denied` のような英語のメッセージなど) は、画面の既定の文言「通知設定中にエラーが発生しました」を出す。`Error` でない値が投げられても、hook が `Error` に包んで投げ直す (nagiyu/nagiyu-react の `docs/push-subscription.md`)ので、既知のメッセージでなければ既定の文言になる
 - 押すたびに、前の結果は消える
 
 ## 操作

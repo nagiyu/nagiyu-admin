@@ -5,6 +5,7 @@ import { Alert, Typography } from '@mui/material';
 import { Button } from '@nagiyu/ui';
 import { getPushSubscription } from '@nagiyu/browser';
 import { usePushSubscription } from '@nagiyu/react';
+import { isKnownPushErrorMessage } from '@/lib/notify/push-error';
 
 const SUBSCRIBE_ENDPOINT = '/api/notify/subscribe';
 
@@ -37,7 +38,7 @@ export default function NotifyButton() {
       setMessage(SUCCESS_MESSAGE);
     } catch (error) {
       setIsError(true);
-      setMessage(error instanceof Error ? error.message : ERROR_MESSAGES.UNKNOWN);
+      setMessage(isKnownPushErrorMessage(error) ? error.message : ERROR_MESSAGES.UNKNOWN);
     }
   };
 

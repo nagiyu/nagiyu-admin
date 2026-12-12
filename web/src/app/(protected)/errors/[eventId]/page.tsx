@@ -4,30 +4,22 @@ import {
   Button,
   Card,
   CardContent,
-  // eslint-disable-next-line no-restricted-imports -- color="info" / label プロップが @nagiyu/ui Chip 未対応のため保留 (Issue #2900 Phase 2 以降で置換予定)
-  Chip,
   Divider,
   Typography,
 } from '@mui/material';
 import { formatJstDateTime, hasPermission } from '@nagiyu/common';
 import { AccessDeniedView } from '@nagiyu/ui';
-import type { ErrorSeverity } from '@nagiyu/common';
 import { getDynamoDBDocumentClient } from '@nagiyu/aws';
 import { createErrorEventReader } from '@nagiyu/admin-core';
 import { notFound, redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
+import { resolveBackHref } from '@/lib/errors/back-href';
 import { parseOccurredAtParam } from '@/lib/errors/occurred-at';
+import SeverityChip from '@/components/errors/SeverityChip';
 
 const ERROR_MESSAGES = {
   ERROR_EVENTS_TABLE_NAME_REQUIRED: 'ERROR_EVENTS_TABLE_NAME が設定されていません',
 } as const;
-
-const SEVERITY_COLORS: Record<ErrorSeverity, 'info' | 'warning' | 'error'> = {
-  info: 'info',
-  warning: 'warning',
-  error: 'error',
-  critical: 'error',
-};
 
 function getReader() {
   const docClient =
@@ -56,6 +48,7 @@ function tryFormatJson(value: string): string {
 type PageSearchParams = {
   at?: string;
   serviceId?: string;
+  back?: string;
 };
 
 export default async function ErrorDetailPage({
@@ -73,9 +66,16 @@ export default async function ErrorDetailPage({
 
   if (!hasPermission(session.user.roles, 'errors:read')) {
     return (
-      <AccessDeniedView
-        authUrl={process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || ''}
-      />
+      <>
+        <AccessDeniedView
+          authUrl={process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || ''}
+        />
+        <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
+          <Button href="/dashboard" variant="text">
+            ← ダッシュボードへ戻る
+          </Button>
+        </Box>
+      </>
     );
   }
 
@@ -98,13 +98,13 @@ export default async function ErrorDetailPage({
   return (
     <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
       <Box sx={{ mb: 2 }}>
-        <Button href="/errors" variant="text">
+        <Button href={resolveBackHref(sp.back)} variant="text">
           ← エラー履歴に戻る
         </Button>
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2, mb: 2 }}>
-        <Chip label={event.severity} size="small" color={SEVERITY_COLORS[event.severity]} />
+        <SeverityChip severity={event.severity} />
         <Typography variant="h5" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {event.title}
         </Typography>
