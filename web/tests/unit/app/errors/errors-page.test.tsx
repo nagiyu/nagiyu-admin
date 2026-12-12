@@ -1,3 +1,4 @@
+import { InvalidInputError } from '@nagiyu/common';
 import { render, screen } from '@testing-library/react';
 import ErrorsListPage from '@/app/(protected)/errors/page';
 import { createErrorEventReader } from '@nagiyu/admin-core';
@@ -48,8 +49,8 @@ const sampleEvent = {
 describe('ErrorsListPage', () => {
   const mockList = jest.fn();
 
-  const renderPage = async () => {
-    const element = await ErrorsListPage({ searchParams: Promise.resolve({}) });
+  const renderPage = async (searchParams: Record<string, string> = {}) => {
+    const element = await ErrorsListPage({ searchParams: Promise.resolve(searchParams) });
     render(element as React.ReactElement);
   };
 
@@ -118,5 +119,75 @@ describe('ErrorsListPage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('読めない記録が 1 件あります');
     expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
+  });
+
+  it('詳細のリンクに、今の絞り込みと位置を back として持たせる', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage({ serviceId: 'stock-tracker', period: '7d', cursor: 'abc' });
+
+    const href = screen.getByRole('link', { name: '詳細' }).getAttribute('href') ?? '';
+    const params = new URL(href, 'http://localhost').searchParams;
+    expect(params.get('back')).toBe('/errors?serviceId=stock-tracker&period=7d&cursor=abc');
+    expect(params.get('serviceId')).toBe('stock-tracker');
+  });
+
+  it('back は serviceId を指定時のみ、period を解決後の値で持つ', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage({ period: 'invalid' });
+
+    const href = screen.getByRole('link', { name: '詳細' }).getAttribute('href') ?? '';
+    expect(new URL(href, 'http://localhost').searchParams.get('back')).toBe('/errors?period=24h');
+  });
+
+  it('cursor が読めないときは警告を出し、cursor を外した 1 ページ目を表示する', async () => {
+    mockList
+      .mockRejectedValueOnce(new InvalidInputError('cursor が不正な形式です'))
+      .mockResolvedValueOnce({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage({ serviceId: 'stock-tracker', cursor: 'bad' });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'ページの位置が読めないため、最初のページを表示しています'
+    );
+    expect(screen.getByText('正常な記録')).toBeInTheDocument();
+    expect(mockList).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ cursor: expect.anything() })
+    );
+    // 読めなかった cursor は詳細からの戻り先に引き継がない
+    const href = screen.getByRole('link', { name: '詳細' }).getAttribute('href') ?? '';
+    expect(new URL(href, 'http://localhost').searchParams.get('back')).toBe(
+      '/errors?serviceId=stock-tracker&period=24h'
+    );
+  });
+
+  it('cursor が読めれば警告を出さない', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage({ cursor: 'ok' });
+
+    expect(screen.queryByText(/ページの位置が読めない/)).not.toBeInTheDocument();
+  });
+
+  it('InvalidInputError 以外の例外は投げる', async () => {
+    mockList.mockRejectedValue(new Error('接続できません'));
+
+    await expect(renderPage({ cursor: 'abc' })).rejects.toThrow('接続できません');
+  });
+
+  it('errors:read が無ければ権限不足の表示とダッシュボードへ戻るボタンを出す', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: 'u', email: 'a@example.com', name: 'A', roles: [] },
+      expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    } as Awaited<ReturnType<typeof getSession>>);
+
+    await renderPage();
+
+    expect(screen.getByRole('link', { name: '← ダッシュボードへ戻る' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    expect(mockList).not.toHaveBeenCalled();
   });
 });
