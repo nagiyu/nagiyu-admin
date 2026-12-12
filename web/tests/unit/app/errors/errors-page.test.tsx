@@ -144,4 +144,31 @@ describe('ErrorsListPage', () => {
 
     expect(screen.getByText('う'.repeat(80))).toBeInTheDocument();
   });
+
+  it('サービス ID の前後の空白を除いて絞り込み、入力欄と次のページにも除いた値を引き継ぐ', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: 'next' });
+
+    const element = await ErrorsListPage({
+      searchParams: Promise.resolve({ serviceId: '  auth ', period: 'all' }),
+    });
+    render(element as React.ReactElement);
+
+    expect(mockList).toHaveBeenCalledWith({ serviceId: 'auth' });
+    expect(screen.getByLabelText('サービス ID')).toHaveValue('auth');
+    expect(screen.getByRole('link', { name: /次のページ/ })).toHaveAttribute(
+      'href',
+      '/errors?serviceId=auth&period=all&cursor=next'
+    );
+  });
+
+  it('サービス ID が空白だけなら絞り込まない', async () => {
+    mockList.mockResolvedValue({ items: [], unreadable: [], nextCursor: null });
+
+    const element = await ErrorsListPage({
+      searchParams: Promise.resolve({ serviceId: '   ', period: 'all' }),
+    });
+    render(element as React.ReactElement);
+
+    expect(mockList).toHaveBeenCalledWith({});
+  });
 });

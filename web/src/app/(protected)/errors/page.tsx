@@ -141,7 +141,10 @@ export default async function ErrorsListPage({
     );
   }
 
-  const params = (await searchParams) ?? {};
+  const rawParams = (await searchParams) ?? {};
+  // 入力欄に紛れた前後の空白で完全一致の絞り込みが 0 件にならないよう、検索にも引き継ぎにも除いた値を使う
+  const serviceId = rawParams.serviceId?.trim() || undefined;
+  const params: PageSearchParams = { ...rawParams, serviceId };
   const query = buildQueryFromSearchParams(params);
   const reader = getReader();
   const { items, unreadable, nextCursor } = await reader.list(query);

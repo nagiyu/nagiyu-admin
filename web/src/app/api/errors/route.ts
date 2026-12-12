@@ -49,7 +49,8 @@ export const GET = withApiErrorReporting(
       const { searchParams } = new URL(request.url);
       const query: ListErrorEventsQuery = {};
 
-      const serviceId = searchParams.get('serviceId');
+      // 前後の空白で完全一致の絞り込みが 0 件にならないよう除く。空白だけなら指定なし
+      const serviceId = searchParams.get('serviceId')?.trim();
       if (serviceId) {
         query.serviceId = serviceId;
       }
