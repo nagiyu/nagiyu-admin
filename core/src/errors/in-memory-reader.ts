@@ -20,6 +20,7 @@ import {
   describeUnreadable,
   logUnreadableErrorEvents,
   normalizeLimit,
+  parseOffsetCursor,
   type ErrorEventReader,
   type ListErrorEventsQuery,
   type ListErrorEventsResult,
@@ -79,8 +80,7 @@ export class InMemoryErrorEventReader implements ErrorEventReader {
       // DynamoDB 版は SK の降順で返すため、同時刻の並びも SK に揃える
       .sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0));
 
-    const offset = query.cursor ? Number.parseInt(query.cursor, 10) : 0;
-    const start = Number.isFinite(offset) && offset >= 0 ? offset : 0;
+    const start = query.cursor ? parseOffsetCursor(query.cursor) : 0;
     const page = matched.slice(start, start + limit);
     // 実 DynamoDB は Limit 件を評価した時点で LastEvaluatedKey を返すため、ちょうど limit 件で終わるときも cursor が付く
     const nextCursor = page.length === limit ? String(start + page.length) : null;
