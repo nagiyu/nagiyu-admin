@@ -5,6 +5,8 @@ sources:
   - web/src/app/error.tsx
   - web/src/app/not-found.tsx
   - core/src/errors/dynamodb-reader.ts
+  - web/src/lib/errors/back-href.ts
+  - web/src/components/errors/SeverityChip.tsx
 sources_hash: 6fe64dcbe837cada41129596dedc2130073041ac86dfa3d0605d24d0c336ce8e
 ---
 
@@ -20,8 +22,8 @@ sources_hash: 6fe64dcbe837cada41129596dedc2130073041ac86dfa3d0605d24d0c336ce8e
 
 ## 表示の条件
 
-- `errors:read` を持つ利用者だけ。権限がなければ「アクセス権限がありません」を出し、履歴は読まない ([権限とロール](../term/permission.md)、nagiyu/nagiyu-ui の `docs/feedback-views.md`)
-- `at` が読めない (数字だけの文字列でなく、日時としても解釈できない)、または `serviceId` がないときは、履歴を読まずに「ページが見つかりません」を出す。「トップページへ戻る」のボタンが付く
+- `errors:read` を持つ利用者だけ。権限がなければ「アクセス権限がありません」を出し、履歴は読まない ([権限とロール](../term/permission.md)、nagiyu/nagiyu-ui の `docs/feedback-views.md`)。その下に「← ダッシュボードへ戻る」のボタンが付く
+- `at` が読めない (数字だけの文字列でなく、日時としても解釈できない。数字だけでも日時の範囲を超える値を含む)、または `serviceId` がないときは、履歴を読まずに「ページが見つかりません」を出す。「トップページへ戻る」のボタンが付く
 
 ## 表示するもの
 
@@ -32,19 +34,19 @@ sources_hash: 6fe64dcbe837cada41129596dedc2130073041ac86dfa3d0605d24d0c336ce8e
 | 本文 | メッセージ。改行はそのまま出し、長い文は折り返す |
 | コンテキスト | JSON として読めれば、2 スペースで整形して出す。読めなければ、文字列のまま出す |
 
-- 重大度の色は一覧と同じ (`info` は青、`warning` は橙、`error` と `critical` は赤)
-- 上に「← エラー履歴に戻る」がある
+- 重大度の見た目は一覧と同じ (`info` は青の塗り、`warning` は橙の塗り、`error` は赤の枠線、`critical` は赤の塗り)
+- 上に「← エラー履歴に戻る」がある。行き先は、問い合わせの `back` が `/errors` ちょうど、または `/errors?` で始まるときはそれ、それ以外 (未指定、他のパス、`//` で始まる値など) は `/errors`。外部へ飛ばさないため。通知から来たときは `back` がないので `/errors` になる
 
 ## 状態
 
 - 該当の履歴がないとき (期限の 180 日を過ぎて消えたものを含む) は、「ページが見つかりません」を出す
-- 履歴の読み込みが失敗したとき (保存された項目が読めない、テーブル名の環境変数がない、`at` が数字だけで日時の範囲を超えているなど) は、共通のエラー画面「エラーが発生しました」を出す (nagiyu/nagiyu-ui の `docs/feedback-views.md`)
+- 履歴の読み込みが失敗したとき (保存された項目が読めない、テーブル名の環境変数がないなど) は、共通のエラー画面「エラーが発生しました」を出す (nagiyu/nagiyu-ui の `docs/feedback-views.md`)
 
 ## 操作
 
 | 操作 | 結果 |
 |---|---|
-| エラー履歴に戻る | [エラー履歴一覧画面](./errors.md)を開く。絞り込みは引き継がない |
+| エラー履歴に戻る | [エラー履歴一覧画面](./errors.md)を開く。一覧から来たときは `back` の URL なので、絞り込みとページの位置を引き継ぐ。通知などで `back` がないときは、絞り込みのない `/errors` になる |
 
 - 画面は [エラー履歴 API](../api/errors.md) を呼ばず、API と同じ読み取りの部品をサーバーで直接使う
 
