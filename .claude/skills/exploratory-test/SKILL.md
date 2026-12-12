@@ -58,6 +58,9 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 - `.env.test` の `SKIP_AUTH_CHECK=true` では、ミドルウェアの判定 (`users:read` と `/forbidden` へのリダイレクト) がすべて飛ぶ。ローカルでは試せない。
 - 一覧 API が 500 を返すと、同じ errors テーブルへ `serviceId=admin` の事象が書かれ、一覧の件数が変わる。比較の前に `POST /__reset` で消して、seed を入れ直す。
 - 偽の DynamoDB の `/__log` で、GetItem と Query のキーを見られる。
+- Node は 26 が要る (`.npmrc` の `engine-strict`)。コンテナの既定の node は 22 なので、`npm ci` の前に `export NVM_DIR=/opt/nvm; . /opt/nvm/nvm.sh; nvm install 26` で入れて切り替える。探索担当にも、コマンドごとに `nvm use 26` を付けるよう渡す。
+- ダミーの VAPID 鍵の組は `node_modules/.bin/web-push generate-vapid-keys --json` で作れる。
+- `next dev` では、サーバーの `logger.error` (読めない記録の警告など) がブラウザのコンソールにも出る。console.error を拾うときは、ブラウザ側のエラーと取り違えない。
 
 ### 勘所の足し方
 
