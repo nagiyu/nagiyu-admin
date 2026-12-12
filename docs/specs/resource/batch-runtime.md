@@ -1,7 +1,7 @@
 ---
 sources:
   - infra/lib/batch-lambda-stack.ts
-sources_hash: 6da47fcbc492a7cec6bda07129bc8b83bbc281f7af4318ccb8bd7e8cb33afb76
+sources_hash: 04832b7acc8ce94a54c304eb7a03a059996f04edf7c6ed98a0585617292e1f4f
 ---
 
 # バッチの実行環境

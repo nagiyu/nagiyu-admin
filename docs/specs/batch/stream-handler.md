@@ -4,7 +4,7 @@ sources:
   - batch/src/stream-handler.ts
   - core/src/notify/web-push-sender.ts
   - core/src/notify/subscription-repository.ts
-sources_hash: 6f33804bd99768860b1492d3e5d9e2a966dbaf28fe775a71aa0171177ae92580
+sources_hash: 24682dcad51261827bb52e5572a4444ae7c3587eadbe8a4feb80c79c26ef0722
 ---
 
 # stream-handler
