@@ -119,4 +119,29 @@ describe('ErrorsListPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('読めない記録が 1 件あります');
     expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
   });
+
+  it('タイトルと概要は 80 文字までで切り、超えると … を付ける', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'あ'.repeat(270), message: 'い'.repeat(81) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByText(`${'あ'.repeat(80)}…`)).toBeInTheDocument();
+    expect(screen.getByText(`${'い'.repeat(80)}…`)).toBeInTheDocument();
+  });
+
+  it('80 文字ちょうどのタイトルは切らない', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'う'.repeat(80) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByText('う'.repeat(80))).toBeInTheDocument();
+  });
 });
