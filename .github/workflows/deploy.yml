@@ -383,29 +383,6 @@ jobs:
         with:
           base-url: https://${{ steps.cloudfront.outputs.value }}
 
-      - name: Get CloudFront distribution ID
-        id: distribution
-        uses: nagiyu/nagiyu-workflows/.github/actions/get-stack-output@v0.11.0
-        with:
-          stack-name: ${{ env.STACK_PREFIX }}CloudFront${{ env.STACK_SUFFIX }}
-          output-key: DistributionId
-          region: ${{ env.AWS_REGION }}
-
-      # 新しいイメージの応答が、CloudFront に残った古いキャッシュで隠れないよう、全パスを消して、消し終わるまで待つ
-      - name: Invalidate CloudFront cache
-        env:
-          DISTRIBUTION_ID: ${{ steps.distribution.outputs.value }}
-        run: |
-          INVALIDATION_ID=$(aws cloudfront create-invalidation \
-            --distribution-id "$DISTRIBUTION_ID" \
-            --paths "/*" \
-            --query "Invalidation.Id" \
-            --output text)
-          echo "Invalidation created: $INVALIDATION_ID"
-          aws cloudfront wait invalidation-completed \
-            --distribution-id "$DISTRIBUTION_ID" \
-            --id "$INVALIDATION_ID"
-
       - name: Write deployment summary
         env:
           WEB_VERSION: ${{ needs.diff.outputs.web-version }}
