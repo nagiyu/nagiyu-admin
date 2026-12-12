@@ -7,7 +7,7 @@ sources:
   - web/src/app/api/notify/vapid-key/route.ts
   - core/src/notify/web-push-sender.ts
   - web/src/components/notify/NotifyButton.tsx
-sources_hash: f62cfc9954764fe3e460337d4f6338f2404923b0e62d2183678936dbd16df3f5
+sources_hash: 5e12dd0add19690e11cf4898446f614b29b1de442cfbc676c050126e5f39ee9c
 ---
 
 # シークレット

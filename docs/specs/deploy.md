@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: 48434e77dd69d95336a643327648782066bca50109b9da143abd24ac90b41c65
+sources_hash: acdd2db55e2efdfafaac5ef4a0fc0c8d170d5020cc787db91ef765bc4458de84
 ---
 
 # Admin のデプロイ先
@@ -47,7 +47,7 @@ CloudFront のスタックは `us-east-1` に固定する (CloudFront の制約)
 | `nagiyu-admin-ecr-{env}` と `nagiyu-admin-batch-ecr-{env}` への push (push の最後に確かめるマニフェストの読み取りを含む) と、ECR のログイン | イメージの push |
 | `nagiyu-auth-nextauth-secret-{env}`、`nagiyu-admin-vapid-{env}` の `secretsmanager:GetSecretValue` | `cdk diff` と `cdk deploy` に渡す context |
 | `NagiyuAdmin*` のスタックの `cloudformation:DescribeStacks` | スタックの出力の読み取り |
-| タグ `Service` が `admin`、`Environment` が環境名の CloudFront のディストリビューションの `cloudfront:CreateInvalidation` と `cloudfront:GetInvalidation` | CloudFront のキャッシュの削除と、その完了を待つこと |
+| タグ `Service` が `admin`、`Environment` が環境名の CloudFront のディストリビューションの `cloudfront:CreateInvalidation` と `cloudfront:GetInvalidation` | 今のデプロイでは使わない (外すのは別に扱う) |
 | public ECR のログイン | イメージのビルド (ベースイメージの pull) |
 
 自分の資材の外に及ぶのは、auth の NextAuth のシークレットの読み取りだけである。CloudFront の権限をディストリビューションの ID ではなくタグで絞るのは、ロールのスタックが CloudFront のスタックから独立していて、ID を引けないためである。
@@ -75,7 +75,7 @@ flowchart TD
     A[diff<br/>dev のロック・全スタックの差分] --> B[infrastructure-base<br/>ロール・ECR 2 つ・Infra]
     B --> C[build<br/>web と batch のイメージ]
     C --> D[infrastructure-app<br/>全スタック]
-    D --> E[verify<br/>ヘルスチェック・キャッシュの削除]
+    D --> E[verify<br/>ヘルスチェック]
 ```
 
 | ジョブ | 内容 |
@@ -84,7 +84,7 @@ flowchart TD
 | `infrastructure-base` | ロール・Web の ECR・バッチの ECR・Infra のスタックをデプロイする。ロールに足した権限が、同じ実行の後続のジョブから効くよう、ロールのスタックを先に置く。Infra は、後のジョブが読むシークレットを持つ |
 | `build` | ECR のスタックの出力からリポジトリを取り出し、web と batch のイメージを並行してビルドして push する |
 | `infrastructure-app` | シークレットを取り出し、全スタックをデプロイする (`--all`) |
-| `verify` | CloudFront のスタックの出力からディストリビューションのドメイン名を取り出し、そのドメインの `/api/health` が 200 を返すまで確かめる。そのあと、ディストリビューションのキャッシュを全パス (`/*`) 削除し、完了を待つ。dev では、載せたブランチとコミットを、ロックの置き場の `nagiyu-admin/current` に書く |
+| `verify` | CloudFront のスタックの出力からディストリビューションのドメイン名を取り出し、そのドメインの `/api/health` が 200 を返すまで確かめる。キャッシュは削除しない。CloudFront のキャッシュポリシーは共通基盤の既定の `CACHING_DISABLED` で、何もキャッシュしていないためである。dev では、載せたブランチとコミットを、ロックの置き場の `nagiyu-admin/current` に書く |
 
 シークレットの値は、CDK の context で渡す ([シークレット](./resource/secrets.md#環境変数))。渡さないと仮の値 `PLACEHOLDER` で合成される。
 
