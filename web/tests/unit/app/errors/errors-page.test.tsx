@@ -120,6 +120,31 @@ describe('ErrorsListPage', () => {
     expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
   });
 
+  it('タイトルと概要は 80 文字までで切り、超えると … を付ける', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'あ'.repeat(270), message: 'い'.repeat(81) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByText(`${'あ'.repeat(80)}…`)).toBeInTheDocument();
+    expect(screen.getByText(`${'い'.repeat(80)}…`)).toBeInTheDocument();
+  });
+
+  it('80 文字ちょうどのタイトルは切らない', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'う'.repeat(80) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getByText('う'.repeat(80))).toBeInTheDocument();
+  });
+
   it('サービス ID の前後の空白を除いて絞り込み、入力欄と次のページにも除いた値を引き継ぐ', async () => {
     mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: 'next' });
 
