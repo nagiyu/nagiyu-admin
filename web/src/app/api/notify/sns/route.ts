@@ -15,7 +15,6 @@
  * - 本流の CloudWatch Alarm は届かない（Topic が分離されているため）
  * - 署名が正しくても送信元 Topic は任意のため、`SNS_ALLOWED_TOPIC_ARN` 以外の Topic からのメッセージは 403 で拒否する
  * - SubscriptionConfirmation の SubscribeURL は AWS SNS の確認用 URL (https かつ sns.{region}.amazonaws.com) のときだけ取得し、それ以外は 400 で拒否する
- * - 関連設計: `tasks/persist-error-notifications/design.md` セクション 4
  */
 
 import { NextResponse } from 'next/server';

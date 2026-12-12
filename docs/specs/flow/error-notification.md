@@ -5,7 +5,7 @@ sources:
   - batch/src/alarm-ingest.ts
   - batch/src/stream-handler.ts
   - web/src/app/api/notify/sns/route.ts
-sources_hash: ca5320504707d23722480e172ed39c2108653efcf8dda6852742d5780d3787ae
+sources_hash: 47967a621df8cf0ca012ec105c1a58f12a4856a6d53b20fbb92ca04c820394b3
 ---
 
 # エラー通知の経路
