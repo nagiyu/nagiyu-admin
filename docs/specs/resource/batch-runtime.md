@@ -28,7 +28,6 @@ sources_hash: 6da47fcbc492a7cec6bda07129bc8b83bbc281f7af4318ccb8bd7e8cb33afb76
 | タイムアウト | 30 秒 | 30 秒 |
 | 起動するハンドラー | `batch/dist/src/alarm-ingest.handler` | `batch/dist/src/stream-handler.handler` |
 | エラー履歴への書き込み | 既定のまま (有効) | 無効 (`enableErrorEvents: false`) |
-| DLQ | なし | `nagiyu-admin-stream-handler-dlq-{env}` |
 
 - メモリは既定 (512 MB) から 256 MB に下げている。タイムアウトと、表にない項目 (アーキテクチャ、X-Ray、ログの保持期間、イメージのタグ) は、[Lambda 関数の共通部品](https://github.com/nagiyu/nagiyu-infra-common/blob/develop/docs/lambda-function.md)の既定値のまま
 - タグの `Service` は、どちらも `admin-batch`
@@ -51,9 +50,8 @@ stream-handler の DynamoDB Streams の設定。
 | バッチの最大待ち時間 | 5 秒 |
 | 再試行の回数 | 2 |
 | 失敗したバッチの分割 | する (`bisectBatchOnError`) |
-| 再試行を使い切ったレコードの送り先 (`onFailure`) | なし |
+| 再試行を使い切ったレコードの送り先 (`onFailure`) | `nagiyu-admin-stream-handler-dlq-{env}` (下の「DLQ」) |
 
-- 再試行を使い切ったレコードは、どこにも送られずに捨てられる。DLQ はこの送り先ではない (下の「DLQ」)
 - Streams のストリームの ARN は、エラーイベントのテーブルのスタックの Export `nagiyu-error-events-table-stream-arn-{env}` から取る
 
 ### DLQ
@@ -65,8 +63,8 @@ stream-handler の DynamoDB Streams の設定。
 
 DLQ にメッセージが残ると、[自己監視のアラーム](./self-monitoring.md)が通知する。
 
-- DLQ は、関数自体に付けた `deadLetterQueue` で、DynamoDB Streams のイベントソースの失敗の送り先 (`onFailure`) ではない。Lambda の関数に付ける DLQ は、非同期の呼び出しの失敗にしか使われない (AWS Lambda の仕様。https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html)。Streams からの呼び出しは非同期の呼び出しではないので、再試行 (2 回) を使い切ったレコードは、この DLQ に入らず捨てられる
-- そのため、DLQ の滞留のアラームは、Streams の失敗では鳴らない。stream-handler の Streams の失敗を知らせるのは、`Errors` のアラームである
+- DLQ は、DynamoDB Streams のイベントソースの失敗の送り先 (`onFailure`) に付ける。関数自体の `deadLetterQueue` には付けない。Lambda の関数に付ける DLQ は、非同期の呼び出しの失敗にしか使われず (AWS Lambda の仕様。https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html)、Streams からの呼び出しは非同期の呼び出しではないため
+- 再試行 (2 回) を使い切ったバッチは、DLQ に 1 通のメッセージとして送られる。中身は、失敗したバッチの位置 (シャード、シーケンス番号の範囲、件数) で、レコードの中身は入らない (AWS Lambda の仕様。https://docs.aws.amazon.com/lambda/latest/dg/services-dynamodb-errors.html)
 
 ## 環境変数
 
@@ -91,12 +89,12 @@ DLQ にメッセージが残ると、[自己監視のアラーム](./self-monito
 | alarm-ingest | [エラーイベントのテーブル](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/specs/data/error-events.md) | `dynamodb:PutItem` (共通部品の既定。エラー履歴への書き込み) |
 | stream-handler | エラーイベントのテーブルのストリーム | `DescribeStream`、`GetRecords`、`GetShardIterator`、`ListStreams` |
 | stream-handler | [Admin のテーブル](../data/main-table.md)とそのインデックス | `Query`、`Scan`、`DeleteItem` |
-| stream-handler | DLQ | メッセージの送信 |
+| stream-handler | DLQ | メッセージの送信 (イベントソースの失敗の送り先として、この実行ロールで送る) |
 
 - stream-handler は Admin のテーブルを読むだけでなく、無効と判定された購読を消すために `DeleteItem` を持つ。書き込み (`PutItem`) は持たない。購読を作るのは Web ([Web の実行環境](./web-runtime.md))
 - alarm-ingest は Admin のテーブルに触らない
 
 ## 理由
 
-- 再試行を使い切ったレコードは残らず、あとから再処理できない。stream-handler の失敗は、`Errors` の[自己監視のアラーム](./self-monitoring.md)で検知する
+- 再試行を使い切ったバッチの位置を DLQ に残すのは、どのエラー通知が届かなかったかを、あとから追えるようにするため。位置から、Streams に残っている間はレコードを読み直せる
 - stream-handler がエラー履歴の書き込みを持たないのは、この関数が履歴を書かないため。持たせると、使わない権限と環境変数が増える

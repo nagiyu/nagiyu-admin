@@ -58,7 +58,7 @@ sources_hash: 75ee1ffd9e0b592aa1bc3d39ddc7368e0b069de907be9a7f28d48f00abfe0640
 | `admin-error-events-system-errors-{env}` | `AWS/DynamoDB` の `SystemErrors` (テーブル `nagiyu-error-events-{env}`) | 合計 | 5 分 |
 | `admin-error-events-throttled-{env}` | `AWS/DynamoDB` の `ThrottledRequests` (テーブル `nagiyu-error-events-{env}`) | 合計 | 5 分 |
 
-- DLQ の滞留のアラームは、DynamoDB Streams からの呼び出しの失敗では鳴らない。stream-handler の Streams の失敗を知らせるのは、`admin-stream-handler-errors-{env}` である ([バッチの実行環境](./batch-runtime.md)の「DLQ」)
+- DLQ の滞留のアラームは、stream-handler が DynamoDB Streams のバッチの再試行を使い切ったときに鳴る ([バッチの実行環境](./batch-runtime.md)の「DLQ」)。再試行で通った失敗は、`admin-stream-handler-errors-{env}` だけが知らせる
 - 対象の Lambda と DLQ は[バッチの実行環境](./batch-runtime.md)、テーブルは[エラーイベントのテーブル](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/specs/data/error-events.md)
 - アクションは、アラームになったときだけ。正常に戻ったときと、データ不足のときは通知しない
 

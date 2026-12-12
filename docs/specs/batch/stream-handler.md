@@ -16,7 +16,7 @@ error-events テーブルに新しく書かれた [ErrorEvent](https://github.co
 - error-events テーブルの DynamoDB Streams (イベントソース)。スケジュールはない
     - 受け取りの単位は最大 100 件、または 5 秒の窓
     - 読み始めは最新の位置 (`LATEST`)。再試行は 2 回で、失敗したバッチは二分割して再試行する
-- 関数に SQS の DLQ を付けているが、Streams の失敗では使われない ([バッチの実行環境](../resource/batch-runtime.md)の「DLQ」)
+- 再試行を使い切ったバッチの位置は、SQS の DLQ に送る ([バッチの実行環境](../resource/batch-runtime.md)の「DLQ」)
 - メモリ、タイムアウト、DLQ の保持期間、権限は[バッチの実行環境](../resource/batch-runtime.md)にある。環境変数は `APP_URL` (Admin 自身の URL)、`DYNAMODB_TABLE_NAME` (Admin のテーブル)、VAPID 鍵。この関数は error-events に書かないので、書き込みの環境変数と権限は付けない
 
 ## 対象から外れる条件
@@ -54,8 +54,8 @@ flowchart TD
 
 - 例外を投げると、バッチ全体が失敗になり、Streams が再試行する。先に送った分の通知は取り消せないので、再試行で同じ通知が重ねて届くことがある。Streams は少なくとも 1 回の配信なので、再試行がなくても、まれに重なる
 - 購読の読み取りに失敗したときも、例外になる。読めない購読の項目は除いて続ける ([Web Push の購読](../term/push-subscription.md))
-- 再試行を使い切ったレコードは捨てられる。送り先 (`onFailure`) を設定しておらず、関数に付けた DLQ は Streams の失敗では使われない ([バッチの実行環境](../resource/batch-runtime.md)の「DLQ」)
-- 失敗は、`Errors` の自己監視アラームが別のトピックに送り、[SNS 受信 API](../api/notify-sns.md) から Web Push になる ([自己監視](../resource/self-monitoring.md))。DLQ の滞留のアラームは、Streams の失敗では鳴らない
+- 再試行を使い切ったバッチは処理されずに進む。DLQ には、そのバッチの位置 (シャード、シーケンス番号の範囲、件数) だけが残り、レコードの中身は残らない ([バッチの実行環境](../resource/batch-runtime.md)の「DLQ」)
+- 失敗は、`Errors` の自己監視アラームが別のトピックに送り、[SNS 受信 API](../api/notify-sns.md) から Web Push になる ([自己監視](../resource/self-monitoring.md))。再試行を使い切ったときは、DLQ の滞留のアラームも鳴る
 - この Lambda の失敗は、Admin の履歴には報告されない
 
 ## つながり
