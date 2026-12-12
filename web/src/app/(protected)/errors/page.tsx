@@ -2,6 +2,8 @@ import {
   Box,
   // eslint-disable-next-line no-restricted-imports -- href + variant="text" 連携が @nagiyu/ui Button 未対応のため保留 (Issue #2900 Phase 2 以降で置換予定)
   Button,
+  Card,
+  CardActionArea,
   // eslint-disable-next-line no-restricted-imports -- color="info" / label プロップが @nagiyu/ui Chip 未対応のため保留 (Issue #2900 Phase 2 以降で置換予定)
   Chip,
   Paper,
@@ -97,6 +99,11 @@ const SUMMARY_CELL_SX = { minWidth: 240, overflowWrap: 'anywhere' } as const;
 
 // 日時や操作ボタンは、列が狭いときに途中で改行されると読みにくい
 const NO_WRAP_CELL_SX = { whiteSpace: 'nowrap' } as const;
+
+// 狭い画面では表の列が収まらず、重大度やタイトルが横スクロールの先に隠れる。
+// 狭い画面は行ごとの縦積みに切り替え、広い画面だけ表を出す
+const TABLE_DISPLAY_SX = { display: { xs: 'none', sm: 'block' } } as const;
+const STACKED_LIST_DISPLAY_SX = { display: { xs: 'block', sm: 'none' } } as const;
 
 function truncateMessage(message: string): string {
   const max = 80;
@@ -208,53 +215,106 @@ export default async function ErrorsListPage({
           <Typography color="text.secondary">エラー履歴がありません</Typography>
         </Paper>
       ) : (
-        <TableContainer component={Paper}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={NO_WRAP_CELL_SX}>発生時刻 (JST)</TableCell>
-                <TableCell sx={NO_WRAP_CELL_SX}>サービス</TableCell>
-                <TableCell sx={NO_WRAP_CELL_SX}>重大度</TableCell>
-                <TableCell sx={{ ...NO_WRAP_CELL_SX, ...SUMMARY_CELL_SX }}>
-                  タイトル / 概要
-                </TableCell>
-                <TableCell sx={NO_WRAP_CELL_SX}></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {items.map((event) => (
-                <TableRow key={`${event.serviceId}#${event.occurredAt}#${event.eventId}`} hover>
-                  <TableCell sx={NO_WRAP_CELL_SX}>
-                    {formatJstDateTime(event.occurredAt, { seconds: true })}
+        <>
+          <TableContainer component={Paper} sx={TABLE_DISPLAY_SX}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={NO_WRAP_CELL_SX}>発生時刻 (JST)</TableCell>
+                  <TableCell sx={NO_WRAP_CELL_SX}>サービス</TableCell>
+                  <TableCell sx={NO_WRAP_CELL_SX}>重大度</TableCell>
+                  <TableCell sx={{ ...NO_WRAP_CELL_SX, ...SUMMARY_CELL_SX }}>
+                    タイトル / 概要
                   </TableCell>
-                  <TableCell>
-                    <Chip label={event.serviceId} size="small" />
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={event.severity}
-                      size="small"
-                      color={SEVERITY_COLORS[event.severity]}
-                    />
-                  </TableCell>
-                  <TableCell sx={SUMMARY_CELL_SX}>
-                    <Typography variant="body2" component="div" sx={{ fontWeight: 'bold' }}>
+                  <TableCell sx={NO_WRAP_CELL_SX}></TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {items.map((event) => (
+                  <TableRow key={`${event.serviceId}#${event.occurredAt}#${event.eventId}`}>
+                    <TableCell sx={NO_WRAP_CELL_SX}>
+                      {formatJstDateTime(event.occurredAt, { seconds: true })}
+                    </TableCell>
+                    <TableCell>
+                      <Chip label={event.serviceId} size="small" />
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={event.severity}
+                        size="small"
+                        color={SEVERITY_COLORS[event.severity]}
+                      />
+                    </TableCell>
+                    <TableCell sx={SUMMARY_CELL_SX}>
+                      <Typography variant="body2" component="div" sx={{ fontWeight: 'bold' }}>
+                        {event.title}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {truncateMessage(event.message)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={NO_WRAP_CELL_SX}>
+                      <Button href={buildDetailHref(event)} size="small" variant="text">
+                        詳細
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <Box
+            component="ul"
+            aria-label="エラー履歴"
+            sx={{ ...STACKED_LIST_DISPLAY_SX, listStyle: 'none', p: 0, m: 0 }}
+          >
+            {items.map((event) => (
+              <Box
+                component="li"
+                key={`${event.serviceId}#${event.occurredAt}#${event.eventId}`}
+                sx={{ mb: 1 }}
+              >
+                <Card>
+                  <CardActionArea href={buildDetailHref(event)} sx={{ p: 2 }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 1,
+                        mb: 1,
+                      }}
+                    >
+                      <Chip
+                        label={event.severity}
+                        size="small"
+                        color={SEVERITY_COLORS[event.severity]}
+                      />
+                      <Chip label={event.serviceId} size="small" />
+                      <Typography variant="caption" color="text.secondary">
+                        {formatJstDateTime(event.occurredAt, { seconds: true })}
+                      </Typography>
+                    </Box>
+                    <Typography
+                      variant="body2"
+                      component="div"
+                      sx={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}
+                    >
                       {event.title}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ overflowWrap: 'anywhere' }}
+                    >
                       {truncateMessage(event.message)}
                     </Typography>
-                  </TableCell>
-                  <TableCell sx={NO_WRAP_CELL_SX}>
-                    <Button href={buildDetailHref(event)} size="small" variant="text">
-                      詳細
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                  </CardActionArea>
+                </Card>
+              </Box>
+            ))}
+          </Box>
+        </>
       )}
 
       {nextHref && (
