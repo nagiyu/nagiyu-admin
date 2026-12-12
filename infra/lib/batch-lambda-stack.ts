@@ -5,7 +5,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
-import { SnsEventSource, DynamoEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import { SnsEventSource, DynamoEventSource, SqsDlq } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { Construct } from 'constructs';
 import { createEcrImageFunction, getAdminAlarmTopicArn, getServiceUrl } from '@nagiyu/infra-common';
 
@@ -128,7 +128,7 @@ export class BatchLambdaStack extends cdk.Stack {
         resources: [adminTableArn, `${adminTableArn}/index/*`],
       })
     );
-    // DLQ への送信権限
+    // DLQ への送信権限 (イベントソースの onFailure は、関数の実行ロールで DLQ へ送る)
     this.streamHandlerDeadLetterQueue.grantSendMessages(streamHandlerRole);
 
     this.streamHandlerFunction = createEcrImageFunction(this, 'StreamHandlerFunction', {
@@ -150,7 +150,8 @@ export class BatchLambdaStack extends cdk.Stack {
         VAPID_PRIVATE_KEY: vapidPrivateKey,
         APP_URL: adminUrl,
       },
-      deadLetterQueue: this.streamHandlerDeadLetterQueue,
+      // 関数の deadLetterQueue は付けない。この関数は DynamoDB Streams からしか呼ばれず、関数の DLQ は
+      // 非同期の呼び出しの失敗にしか使われないため。失敗したレコードは、イベントソースの onFailure で DLQ へ送る。
       // CloudFormation 管理外の同名ロググループが既にあり、LogGroup を作ると名前が衝突するため
       // 既存のものを引き継ぐ。この関数が既存だから付けているもので、新しい関数では付けない。
       adoptExistingLogGroup: true,
@@ -174,6 +175,8 @@ export class BatchLambdaStack extends cdk.Stack {
         maxBatchingWindow: cdk.Duration.seconds(5),
         retryAttempts: 2,
         bisectBatchOnError: true,
+        // 再試行を使い切ったレコードの情報 (シャードと位置) を DLQ に残し、あとから追えるようにする
+        onFailure: new SqsDlq(this.streamHandlerDeadLetterQueue),
       })
     );
 

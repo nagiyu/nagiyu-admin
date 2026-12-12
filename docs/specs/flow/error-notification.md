@@ -5,7 +5,7 @@ sources:
   - batch/src/alarm-ingest.ts
   - batch/src/stream-handler.ts
   - web/src/app/api/notify/sns/route.ts
-sources_hash: ca5320504707d23722480e172ed39c2108653efcf8dda6852742d5780d3787ae
+sources_hash: 05d7d0514e42e496bd7cd7d63544a7ef83f4a2ddbfb3c2bb35bdc792efc9167e
 ---
 
 # エラー通知の経路
@@ -59,7 +59,7 @@ flowchart TD
 - 報告の書き込みに失敗しても、アプリの本処理は止めない (nagiyu/nagiyu-aws の `docs/error-reporting.md`)
 - 同じ失敗が、別の serviceId で 2 件届くことがある。アプリの報告 (serviceId は報告する側が指定する) と、同じ失敗を拾ったアラーム (serviceId はアラーム名から決まる) が、別の項目として記録されるため。どちらも Push になる
 - プロセスが即死してアプリが報告できない失敗 (タイムアウトなど) は、アラームか Batch のイベントの経路が拾う
-- stream-handler の失敗時の再試行、同じ通知が重なって届くこと、再試行を使い切ったレコードの扱い (DLQ に入らず捨てられる) は[stream-handler](../batch/stream-handler.md)の「失敗したとき」にある
+- stream-handler の失敗時の再試行、同じ通知が重なって届くこと、再試行を使い切ったレコードの扱い (DLQ に位置だけが残る) は[stream-handler](../batch/stream-handler.md)の「失敗したとき」にある
 - Admin に購読がなければ、Push は送られない。テーブルと画面には残る
 - 通知の仕組み自身の障害は、別のトピックで知らせる。このトピックは Admin の `/api/notify/sns` に HTTPS で送り、そこから Push を出す。記録は残さない。受け付ける条件は [SNS 受信 API](../api/notify-sns.md)、アラームとトピックは[自己監視](../resource/self-monitoring.md)にある
 
