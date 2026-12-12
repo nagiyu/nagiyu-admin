@@ -6,8 +6,8 @@ sources:
   - web/src/components/dashboard/DashboardRoleCards.tsx
   - web/src/components/notify/NotifyButton.tsx
   - web/src/app/layout.tsx
-  - web/src/middleware.ts
-sources_hash: 94deebdd51494d1576581871ac200837a04324629979494fcb1bcc84fda2c7b6
+  - web/src/proxy.ts
+sources_hash: 6ec9db02a8adcff69e6e552469036f068bc95cf46c4789a8972b3360cb1732d5
 ---
 
 # ダッシュボード画面
@@ -18,7 +18,7 @@ sources_hash: 94deebdd51494d1576581871ac200837a04324629979494fcb1bcc84fda2c7b6
 
 - パスは `/dashboard`。`/` を開くと、ここへリダイレクトする
 - ヘッダーの「Admin」(ホームに戻るリンク) から来る
-- 未ログインのときは、ミドルウェアが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、どちらもリダイレクトしない。ミドルウェアを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
+- 未ログインのときは、プロキシが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、どちらもリダイレクトしない。プロキシを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
 
 ## 表示の条件
 
