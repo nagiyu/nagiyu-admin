@@ -6,7 +6,7 @@ sources:
   - web/src/lib/api-error-reporting.ts
   - core/src/errors/reader.ts
   - core/src/errors/dynamodb-reader.ts
-sources_hash: 99f00d0e374bb19c222f7bee9330e2373ef10513ccd30d9cb620e241cb09acf8
+sources_hash: 56779ef6406a17470d7999116f8a0467d85788f47e9efee2c687a4e413e719f9
 ---
 
 # エラー履歴 API
@@ -26,7 +26,7 @@ error-events テーブルに保存された [ErrorEvent](https://github.com/nagi
 
 | 項目 | 条件 |
 |---|---|
-| `serviceId` | 任意。指定すると、そのサービスの履歴だけを返す。空なら指定なし |
+| `serviceId` | 任意。指定すると、そのサービスの履歴だけを返す。前後の空白は除いて読み、空 (空白だけを含む) なら指定なし |
 | `from`、`to` | 任意。`Date.parse` で読める日時 (ISO 8601 を想定)。その時刻を含む範囲に絞る。`from` が `to` より後ならエラー |
 | `limit` | 任意。1〜100、省略するか空 (`limit=`) なら 50 |
 | `lastKey` | 任意。前のページの応答でもらった `pagination.lastKey` をそのまま渡す。空なら指定なし |
