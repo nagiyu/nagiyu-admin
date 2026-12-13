@@ -70,7 +70,7 @@ export default async function ErrorDetailPage({
         <AccessDeniedView
           authUrl={process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || ''}
         />
-        <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
+        <Box sx={{ p: 3, textAlign: 'center' }}>
           <Button href="/dashboard" variant="text">
             ← ダッシュボードへ戻る
           </Button>
