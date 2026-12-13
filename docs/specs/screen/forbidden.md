@@ -2,8 +2,8 @@
 sources:
   - web/src/app/forbidden/page.tsx
   - web/src/app/forbidden/ForbiddenContent.tsx
-  - web/src/middleware.ts
-sources_hash: 7c6ff3fff026b0dd7fce8fd4e538430a72b3f918337ba2e2b9330ac7e5668f7f
+  - web/src/proxy.ts
+sources_hash: 669682286b1d497c46bef93dce79a5da01f1ed3dfc9a9964e0413da0279a3f57
 ---
 
 # 権限なし画面
@@ -12,7 +12,7 @@ sources_hash: 7c6ff3fff026b0dd7fce8fd4e538430a72b3f918337ba2e2b9330ac7e5668f7f
 
 ## 入口
 
-- パスは `/forbidden`。ミドルウェアが、権限のない利用者のページへのアクセスを、元のパスと検索文字列を `from` に付けて移す ([権限とロール](../term/permission.md)、nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)
+- パスは `/forbidden`。プロキシが、権限のない利用者のページへのアクセスを、元のパスと検索文字列を `from` に付けて移す ([権限とロール](../term/permission.md)、nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)
 - ログインと権限の判定の対象外で、ログインしていなくても開ける
 
 ## 表示するもの
@@ -42,7 +42,7 @@ sources_hash: 7c6ff3fff026b0dd7fce8fd4e538430a72b3f918337ba2e2b9330ac7e5668f7f
 
 ```mermaid
 flowchart TD
-    M[ミドルウェア] -->|権限なし| F[権限なし画面]
+    M[プロキシ] -->|権限なし| F[権限なし画面]
     F -->|更新・再ログイン| A[Auth サービス]
     A -->|戻り先| H[元のページ]
 ```
