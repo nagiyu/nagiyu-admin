@@ -6,9 +6,11 @@
 
 import { InvalidInputError, logger, toErrorMessage, type ErrorEvent } from '@nagiyu/common';
 import {
+  ERROR_EVENT_GSI1_PK,
   ERROR_EVENT_PK_PREFIX,
   ERROR_EVENT_SK_PREFIX,
   InvalidEntityDataError,
+  buildErrorEventPK,
   type ErrorEventMapper,
 } from '@nagiyu/aws';
 
@@ -123,6 +125,66 @@ export function decodeCursor(cursor: string): Record<string, unknown> {
   } catch {
     throw new InvalidInputError(ERROR_MESSAGES.INVALID_CURSOR);
   }
+}
+
+/**
+ * デコードした cursor が、問い合わせに対する正しい開始キーかを検査する。
+ *
+ * DynamoDB は問い合わせと合わない ExclusiveStartKey を ValidationException で拒否し、
+ * 呼び出し側では 500 になる。外から渡される cursor はここで 400 にそろえる。
+ *
+ * @param cursor - デコード済みの cursor
+ * @param condition.serviceId - 指定時はベーステーブル、未指定なら GSI の問い合わせとして検査する
+ * @param condition.fromKey - 並びキーの下限 (含む)
+ * @param condition.toKey - 並びキーの上限 (含む)
+ * @throws InvalidInputError 問い合わせと合わないとき
+ */
+export function assertCursorMatchesQuery(
+  cursor: Record<string, unknown>,
+  condition: { serviceId?: string; fromKey?: string; toKey?: string }
+): void {
+  const useGsi = !condition.serviceId;
+  const expectedKeys = useGsi ? ['GSI1PK', 'GSI1SK', 'PK', 'SK'] : ['PK', 'SK'];
+  const actualKeys = Object.keys(cursor).sort();
+  const sameKeys =
+    actualKeys.length === expectedKeys.length &&
+    actualKeys.every((key, index) => key === expectedKeys[index]);
+  if (!sameKeys) {
+    throw new InvalidInputError(ERROR_MESSAGES.INVALID_CURSOR);
+  }
+
+  const { PK, SK, GSI1PK, GSI1SK } = cursor;
+  if (
+    typeof PK !== 'string' ||
+    typeof SK !== 'string' ||
+    (useGsi && (typeof GSI1PK !== 'string' || typeof GSI1SK !== 'string'))
+  ) {
+    throw new InvalidInputError(ERROR_MESSAGES.INVALID_CURSOR);
+  }
+
+  const partitionKeyMatches = useGsi
+    ? GSI1PK === ERROR_EVENT_GSI1_PK && PK.startsWith(ERROR_EVENT_PK_PREFIX)
+    : PK === buildErrorEventPK(condition.serviceId!);
+  // mapper は GSI1SK に SK をそのまま入れるため、食い違う開始キーは実在しない
+  const sortKeyMatches = SK.startsWith(ERROR_EVENT_SK_PREFIX) && (!useGsi || GSI1SK === SK);
+  const inRange =
+    (condition.fromKey === undefined || SK >= condition.fromKey) &&
+    (condition.toKey === undefined || SK <= condition.toKey);
+  if (!partitionKeyMatches || !sortKeyMatches || !inRange) {
+    throw new InvalidInputError(ERROR_MESSAGES.INVALID_CURSOR);
+  }
+}
+
+/**
+ * in-memory 実装の cursor (読み飛ばす件数) を読む。
+ *
+ * @throws InvalidInputError 非負整数の文字列でないとき
+ */
+export function parseOffsetCursor(cursor: string): number {
+  if (!/^\d+$/.test(cursor)) {
+    throw new InvalidInputError(ERROR_MESSAGES.INVALID_CURSOR);
+  }
+  return Number(cursor);
 }
 
 /**

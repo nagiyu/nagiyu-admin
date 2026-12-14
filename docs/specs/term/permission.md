@@ -8,7 +8,7 @@ sources:
   - web/src/app/api/errors/[eventId]/route.ts
   - web/src/app/api/notify/subscribe/route.ts
   - web/src/proxy.ts
-sources_hash: 488d3597c6abfcfd7e237360e5ceaf651ef1d8cd2956a32419ea037bbe439325
+sources_hash: 4904d7ee9de40195b6f5f35ea091f1d0a3fe4653dd8e85011ebc0e13251c7511
 ---
 
 # 権限とロール
@@ -26,6 +26,6 @@ Admin の画面と API は、ログインした利用者のロールが持つ 3 
 - 判定は、ロールではなく権限で行う。ロールが持つ権限を足し合わせ、知らないロール ID は権限なしとして扱う (nagiyu/nagiyu-common の `docs/roles-and-permissions.md`)
 - `users:read` は、すべての画面の手前でプロキシが確かめる。なければ、元のパスと検索文字列を `from` に付けて[権限なし画面](../screen/forbidden.md)へリダイレクトする。`/forbidden` 自身と `/api` 配下はこの判定の対象外
 - ダッシュボードは、権限のないカードを出さない
-- 画面は、`errors:read` がなければ「アクセス権限がありません」を出す。対象は[エラー履歴一覧](../screen/errors.md)と[エラー詳細](../screen/error-detail.md)
+- 画面は、`errors:read` がなければ「アクセス権限がありません」を出す。対象は[エラー履歴一覧](../screen/errors.md)と[エラー詳細](../screen/error-detail.md)。その下に「← ダッシュボードへ戻る」を出す
 - API は、未ログインなら 401 (`UNAUTHORIZED`)、権限がなければ 403 (`FORBIDDEN`) を返す。本文の形は [API のエラー応答](./api-error.md)。対象は[エラー履歴 API](../api/errors.md)と [Push 購読 API](../api/notify.md) (登録と解除)
 - `/api/health`、`/api/auth/*` ([システム系の API](../api/system.md))、`/api/notify/vapid-key` ([Push 購読 API](../api/notify.md))、`/api/notify/sns` は権限を見ない。`/api/notify/sns` は、ログインの代わりに SNS の署名と送信元のトピックを確かめる ([SNS 受信 API](../api/notify-sns.md))

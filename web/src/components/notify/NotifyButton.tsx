@@ -5,6 +5,7 @@ import { Alert, Typography } from '@mui/material';
 import { Button } from '@nagiyu/ui';
 import { getPushSubscription, unsubscribePush } from '@nagiyu/browser';
 import { usePushSubscription } from '@nagiyu/react';
+import { isKnownPushErrorMessage } from '@/lib/notify/push-error';
 
 const SUBSCRIBE_ENDPOINT = '/api/notify/subscribe';
 
@@ -41,7 +42,7 @@ export default function NotifyButton() {
       // 取り消しの失敗は、元の失敗の表示を優先して握りつぶす。
       await unsubscribePush().catch(() => undefined);
       setIsError(true);
-      setMessage(error instanceof Error ? error.message : ERROR_MESSAGES.UNKNOWN);
+      setMessage(isKnownPushErrorMessage(error) ? error.message : ERROR_MESSAGES.UNKNOWN);
     }
   };
 
