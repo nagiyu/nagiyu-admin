@@ -14,6 +14,7 @@ import {
   type ErrorEventKey,
 } from '@nagiyu/aws';
 import {
+  assertCursorMatchesQuery,
   assertValidRange,
   decodeCursor,
   encodeCursor,
@@ -64,8 +65,6 @@ export class DynamoDBErrorEventReader implements ErrorEventReader {
     assertValidRange(query);
 
     const limit = normalizeLimit(query.limit);
-    const exclusiveStartKey = query.cursor ? decodeCursor(query.cursor) : undefined;
-
     const useGsi = !query.serviceId;
     const partitionKeyName = useGsi ? 'GSI1PK' : 'PK';
     const sortKeyName = useGsi ? 'GSI1SK' : 'SK';
@@ -83,6 +82,15 @@ export class DynamoDBErrorEventReader implements ErrorEventReader {
     const toKey = query.to
       ? `${ERROR_EVENT_SK_PREFIX}${toSortKeyTime(query.to)}${SORT_KEY_UPPER_BOUND_SUFFIX}`
       : undefined;
+
+    const exclusiveStartKey = query.cursor ? decodeCursor(query.cursor) : undefined;
+    if (exclusiveStartKey) {
+      assertCursorMatchesQuery(exclusiveStartKey, {
+        serviceId: query.serviceId,
+        fromKey,
+        toKey,
+      });
+    }
 
     expressionAttributeNames['#sk'] = sortKeyName;
     if (fromKey && toKey) {

@@ -263,6 +263,17 @@ export function defineErrorEventContract(label: string, hooks: ErrorEventContrac
 
         expect(collected).toEqual(['evt-5', 'evt-4', 'evt-3', 'evt-2', 'evt-1']);
       });
+
+      it.each([
+        ['数字でも DynamoDB のキーでもない文字列', 'abc'],
+        ['キーの無いオブジェクト', Buffer.from('{}', 'utf-8').toString('base64url')],
+        ['知らないキーのオブジェクト', Buffer.from('{"a":1}', 'utf-8').toString('base64url')],
+      ])('壊れた cursor (%s) は InvalidInputError', async (_name, cursor) => {
+        await fixture.writer.put(buildEvent({ eventId: 'a' }));
+
+        await expect(fixture.reader.list({ cursor })).rejects.toThrow(InvalidInputError);
+        await expect(fixture.reader.list({ cursor })).rejects.toThrow('cursor が不正な形式です');
+      });
     });
 
     describe('旧形式のアイテム', () => {

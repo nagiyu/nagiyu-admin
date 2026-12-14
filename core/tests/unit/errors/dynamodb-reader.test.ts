@@ -3,7 +3,7 @@
  */
 
 import { GetCommand, QueryCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { logger, type ErrorEvent } from '@nagiyu/common';
+import { InvalidInputError, logger, type ErrorEvent } from '@nagiyu/common';
 import { ErrorEventMapper, ERROR_EVENT_GSI1_PK } from '@nagiyu/aws';
 import { DynamoDBErrorEventReader } from '../../../src/errors/dynamodb-reader.js';
 import { encodeCursor } from '../../../src/errors/reader.js';
@@ -278,10 +278,33 @@ describe('DynamoDBErrorEventReader', () => {
       const cursor = encodeCursor(lastKey);
       mockDocClient.send.mockResolvedValueOnce({ Items: [] } as never);
 
-      await reader.list({ cursor });
+      await reader.list({ serviceId: 'stock-tracker', cursor });
 
       const cmd = mockDocClient.send.mock.calls[0][0] as QueryCommand;
       expect(cmd.input.ExclusiveStartKey).toEqual(lastKey);
+    });
+
+    it('問い合わせのキーと合わない cursor は問い合わせずに InvalidInputError', async () => {
+      await expect(reader.list({ cursor: encodeCursor({}) })).rejects.toThrow(InvalidInputError);
+      await expect(
+        reader.list({
+          serviceId: 'stock-tracker',
+          cursor: encodeCursor({ PK: 'ERROR_EVENT#other', SK: 'OCCURRED#x#y' }),
+        })
+      ).rejects.toThrow('cursor が不正な形式です');
+      expect(mockDocClient.send).not.toHaveBeenCalled();
+    });
+
+    it('from / to の範囲の外を指す cursor は InvalidInputError', async () => {
+      const cursor = encodeCursor({
+        PK: 'ERROR_EVENT#stock-tracker',
+        SK: 'OCCURRED#2026-04-01T00:00:00.000Z#evt-1',
+      });
+
+      await expect(
+        reader.list({ serviceId: 'stock-tracker', from: '2026-05-01T00:00:00Z', cursor })
+      ).rejects.toThrow(InvalidInputError);
+      expect(mockDocClient.send).not.toHaveBeenCalled();
     });
   });
 

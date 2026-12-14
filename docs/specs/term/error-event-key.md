@@ -6,7 +6,7 @@ sources:
   - web/src/app/api/errors/[eventId]/route.ts
   - batch/src/stream-handler.ts
   - web/public/sw-push.js
-sources_hash: ce48a3581a58daa834773dee752beb24b2fc0adcebad991b4c9ec7b2e5a8fc60
+sources_hash: 4b6918b8f7fa4c71b37a2bb747f7edf11bb9dbe036f6ecc38a6b6f9a54673ffa
 ---
 
 # エラー詳細のキー
@@ -19,7 +19,7 @@ sources_hash: ce48a3581a58daa834773dee752beb24b2fc0adcebad991b4c9ec7b2e5a8fc60
 - 詳細の画面と API は、パスの `eventId` に、問い合わせの `at` (発生時刻) と `serviceId` を添えて受け取る
     - `at` は epoch ミリ秒の数字。数字でなければ日時の文字列 (`Date.parse` が読めるもの。ISO 8601 を想定) として読む。どちらでも読めなければ「ない」扱いになる
     - `at` か `serviceId` がない、`at` が読めない場合は、画面は「ページが見つかりません」、API は 400 になる
-    - 数字だけの `at` は、日時の範囲を超える値 (20 桁など) でも、読めたことになる。そのあと、キーを作る所で例外になり、画面は共通のエラー画面、API は 500 になる (404 や 400 にはならない)
+    - 数字だけの `at` が日時の範囲を超える値 (20 桁など) のときも、読めない扱いになる。キーを作る所で例外になるのを避けるため
 - [一覧](../screen/errors.md)の「詳細」リンク (狭い画面では 1 件ずつのリンク)と、Web Push の通知をタップして開く URL ([stream-handler](../batch/stream-handler.md)) は、この 3 つ組を埋め込んでいる。どちらも `eventId` はパスに置き、`at` は epoch ミリ秒で載せる
 - 通知の URL は、環境変数 `APP_URL` (Admin 自身の URL) から作る絶対 URL。Service Worker は、通知をタップしたときに、通知の URL と同じパスのタブを探して前面に出す (`/dashboard` のような相対のパスの通知が対象)。絶対 URL はこの照合に一致しないので、エラー通知は、タップするたびに新しいタブで開く (`web/public/sw-push.js`)
 - 3 つ組で 1 件を引くのは、[エラー詳細画面](../screen/error-detail.md)と[エラー履歴 API](../api/errors.md)
