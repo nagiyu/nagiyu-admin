@@ -32,9 +32,12 @@ const SAMPLE_VAPID_PUBLIC_KEY =
 const detailPath = (event: { eventId: string; serviceId: string; occurredAt: number }): string =>
   `/errors/${event.eventId}?at=${event.occurredAt}&serviceId=${event.serviceId}`;
 
-/** 描画が落ち着くまで待つ。待つ対象のテキストを明示する */
+/**
+ * 描画が落ち着くまで待つ。待つ対象のテキストを明示する。
+ * 画面幅で出し分ける要素は、隠れている側にも同じテキストがあるので、見えているものに絞る
+ */
 async function ready(page: Page, text: string): Promise<void> {
-  await page.getByText(text, { exact: false }).first().waitFor();
+  await page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor();
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
 }
 
