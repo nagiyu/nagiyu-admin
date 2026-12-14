@@ -8,7 +8,7 @@ sources:
   - web/src/app/api/errors/[eventId]/route.ts
   - web/src/app/api/notify/subscribe/route.ts
   - web/src/proxy.ts
-sources_hash: 4904d7ee9de40195b6f5f35ea091f1d0a3fe4653dd8e85011ebc0e13251c7511
+sources_hash: 19768ed68c4246de62b9669ea38ded6e71772b8298c78e1c5a8b82f9d6ac1ae1
 ---
 
 # 権限とロール
