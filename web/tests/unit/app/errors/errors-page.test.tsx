@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import ErrorsListPage from '@/app/(protected)/errors/page';
 import { createErrorEventReader } from '@nagiyu/admin-core';
 import { getSession } from '@/lib/auth/session';
@@ -70,8 +70,28 @@ describe('ErrorsListPage', () => {
 
     await renderPage();
 
-    expect(screen.getByText('正常な記録')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('正常な記録')).toBeInTheDocument();
     expect(screen.queryByText(/読めない記録が/)).not.toBeInTheDocument();
+  });
+
+  it('狭い画面向けの縦積みの一覧では、行全体が詳細へのリンクになる', async () => {
+    mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
+
+    await renderPage();
+
+    const list = screen.getByRole('list', { name: 'エラー履歴' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    const link = within(items[0]).getByRole('link');
+    expect(link).toHaveAttribute(
+      'href',
+      `/errors/evt-1?at=${sampleEvent.occurredAt}&serviceId=stock-tracker`
+    );
+    expect(link).toHaveTextContent('正常な記録');
+    expect(link).toHaveTextContent('メッセージ');
+    expect(link).toHaveTextContent('error');
+    expect(link).toHaveTextContent('stock-tracker');
+    expect(link).toHaveTextContent('2026/05/06 09:00:00');
   });
 
   it('読めない記録があれば、件数と記録ごとの内訳を警告として一覧の上に出す', async () => {
@@ -102,9 +122,12 @@ describe('ErrorsListPage', () => {
     expect(
       screen.getByText('サービス: 不明 / 発生時刻: 不明 / ID: 不明 / 理由: キーが読めません')
     ).toBeInTheDocument();
-    expect(screen.getByText('正常な記録')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('正常な記録')).toBeInTheDocument();
     // 読めない記録に詳細リンクは付けない
     expect(screen.getAllByRole('link', { name: '詳細' })).toHaveLength(1);
+    expect(
+      within(screen.getByRole('list', { name: 'エラー履歴' })).getAllByRole('listitem')
+    ).toHaveLength(1);
   });
 
   it('読めた記録が 0 件で読めない記録だけのときは、警告と「エラー履歴がありません」の両方を出す', async () => {
@@ -120,7 +143,7 @@ describe('ErrorsListPage', () => {
     expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
   });
 
-  it('タイトルと概要は 80 文字までで切り、超えると … を付ける', async () => {
+  it('表と縦積みの一覧の両方で、タイトルと概要は 80 文字までで切り、超えると … を付ける', async () => {
     mockList.mockResolvedValue({
       items: [{ ...sampleEvent, title: 'あ'.repeat(270), message: 'い'.repeat(81) }],
       unreadable: [],
@@ -129,8 +152,12 @@ describe('ErrorsListPage', () => {
 
     await renderPage();
 
-    expect(screen.getByText(`${'あ'.repeat(80)}…`)).toBeInTheDocument();
-    expect(screen.getByText(`${'い'.repeat(80)}…`)).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    const list = screen.getByRole('list', { name: 'エラー履歴' });
+    for (const container of [table, list]) {
+      expect(within(container).getByText(`${'あ'.repeat(80)}…`)).toBeInTheDocument();
+      expect(within(container).getByText(`${'い'.repeat(80)}…`)).toBeInTheDocument();
+    }
   });
 
   it('80 文字ちょうどのタイトルは切らない', async () => {
@@ -142,7 +169,7 @@ describe('ErrorsListPage', () => {
 
     await renderPage();
 
-    expect(screen.getByText('う'.repeat(80))).toBeInTheDocument();
+    expect(screen.getAllByText('う'.repeat(80))).toHaveLength(2);
   });
 
   it('サービス ID の前後の空白を除いて絞り込み、入力欄と次のページにも除いた値を引き継ぐ', async () => {
