@@ -7,8 +7,8 @@ sources:
   - web/src/components/notify/NotifyButton.tsx
   - web/src/lib/notify/push-error.ts
   - web/src/app/layout.tsx
-  - web/src/middleware.ts
-sources_hash: 90e1aef62b1bf82307d37d8715814c8b5378faab864c5bcf3777212da9412e99
+  - web/src/proxy.ts
+sources_hash: 19daddbda030d954e43a96ad5c2806c89b7a078d18bb50571aa1789a9f1983e1
 ---
 
 # ダッシュボード画面
@@ -19,7 +19,7 @@ sources_hash: 90e1aef62b1bf82307d37d8715814c8b5378faab864c5bcf3777212da9412e99
 
 - パスは `/dashboard`。`/` を開くと、ここへリダイレクトする
 - ヘッダーの「Admin」(ホームに戻るリンク) から来る
-- 未ログインのときは、ミドルウェアが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、どちらもリダイレクトしない。ミドルウェアを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
+- 未ログインのときは、プロキシが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、どちらもリダイレクトしない。プロキシを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
 
 ## 表示の条件
 
@@ -110,7 +110,7 @@ sources_hash: 90e1aef62b1bf82307d37d8715814c8b5378faab864c5bcf3777212da9412e99
 
 ### 購読の登録 API が失敗したとき
 
-購読の手続きが投げた、登録の失敗のメッセージ (文言は nagiyu/nagiyu-browser の `docs/web-push.md`) を出す。
+購読の手続きが投げた、登録の失敗のメッセージ (文言は nagiyu/nagiyu-browser の `docs/web-push.md`) を出す。ブラウザ側の購読は取り消すので、ボタンは「通知を有効にする」のままで、再読み込みしても変わらない ([Push 購読の経路](../flow/push-subscription.md))。
 
 | スマホ | PC |
 |---|---|

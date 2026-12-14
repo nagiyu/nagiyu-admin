@@ -2,7 +2,7 @@
 sources:
   - infra/lib/sns-stack.ts
   - infra/lib/batch-lambda-stack.ts
-sources_hash: 3730c56366346cb3cf5d7efa4d7e2659539d1c3ee0eda63f21ce682ed9a0bbc6
+sources_hash: eaedf603ead6a8b25f697ca11a34cce8bca76727af31f0e612d5362d0ea045c2
 ---
 
 # アラームのトピック

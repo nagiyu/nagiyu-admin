@@ -7,10 +7,10 @@ jest.mock('@/auth', () => ({
   auth: (handler: unknown) => handler,
 }));
 
-import middleware from '@/middleware';
+import proxy from '@/proxy';
 
 type Handler = (request: unknown) => Response;
-const handler = middleware as unknown as Handler;
+const handler = proxy as unknown as Handler;
 
 function buildRequest(pathname: string, roles?: string[] | null, search = '') {
   const url = `https://admin.example.com${pathname}${search}`;
@@ -21,7 +21,7 @@ function buildRequest(pathname: string, roles?: string[] | null, search = '') {
   };
 }
 
-describe('admin middleware', () => {
+describe('admin proxy', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {

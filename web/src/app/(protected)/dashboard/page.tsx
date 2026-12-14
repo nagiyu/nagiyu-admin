@@ -9,7 +9,7 @@ import DashboardRoleCards from '@/components/dashboard/DashboardRoleCards';
 export default async function DashboardPage() {
   const session = await getSession();
 
-  // 通常は middleware が未認証時に Auth サービスの /signin へリダイレクトするが、
+  // 通常は proxy が未認証時に Auth サービスの /signin へリダイレクトするが、
   // フォールバックとして同等のリダイレクトを行う
   if (!session) {
     const authUrl = process.env.NEXT_PUBLIC_AUTH_URL || process.env.NEXTAUTH_URL || '';
