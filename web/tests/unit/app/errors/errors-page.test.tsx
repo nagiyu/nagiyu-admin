@@ -144,6 +144,35 @@ describe('ErrorsListPage', () => {
     expect(screen.getByText('エラー履歴がありません')).toBeInTheDocument();
   });
 
+  it('表と縦積みの一覧の両方で、タイトルと概要は 80 文字までで切り、超えると … を付ける', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'あ'.repeat(270), message: 'い'.repeat(81) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    const table = screen.getByRole('table');
+    const list = screen.getByRole('list', { name: 'エラー履歴' });
+    for (const container of [table, list]) {
+      expect(within(container).getByText(`${'あ'.repeat(80)}…`)).toBeInTheDocument();
+      expect(within(container).getByText(`${'い'.repeat(80)}…`)).toBeInTheDocument();
+    }
+  });
+
+  it('80 文字ちょうどのタイトルは切らない', async () => {
+    mockList.mockResolvedValue({
+      items: [{ ...sampleEvent, title: 'う'.repeat(80) }],
+      unreadable: [],
+      nextCursor: null,
+    });
+
+    await renderPage();
+
+    expect(screen.getAllByText('う'.repeat(80))).toHaveLength(2);
+  });
+
   it('詳細のリンクに、今の絞り込みと位置を back として持たせる', async () => {
     mockList.mockResolvedValue({ items: [sampleEvent], unreadable: [], nextCursor: null });
 

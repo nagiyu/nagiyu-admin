@@ -104,12 +104,14 @@ const NO_WRAP_CELL_SX = { whiteSpace: 'nowrap' } as const;
 const TABLE_DISPLAY_SX = { display: { xs: 'none', sm: 'block' } } as const;
 const STACKED_LIST_DISPLAY_SX = { display: { xs: 'block', sm: 'none' } } as const;
 
-function truncateMessage(message: string): string {
+// 長いタイトルや本文で 1 行が高くなり、ほかの行が画面から押し出されないよう、一覧では切って出す。
+// 全文は詳細画面で読める
+function truncateText(text: string): string {
   const max = 80;
-  if (message.length <= max) {
-    return message;
+  if (text.length <= max) {
+    return text;
   }
-  return `${message.slice(0, max)}…`;
+  return `${text.slice(0, max)}…`;
 }
 
 function buildDetailHref(event: ErrorEvent, backHref: string): string {
@@ -256,10 +258,10 @@ export default async function ErrorsListPage({
                     </TableCell>
                     <TableCell sx={SUMMARY_CELL_SX}>
                       <Typography variant="body2" component="div" sx={{ fontWeight: 'bold' }}>
-                        {event.title}
+                        {truncateText(event.title)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {truncateMessage(event.message)}
+                        {truncateText(event.message)}
                       </Typography>
                     </TableCell>
                     <TableCell sx={NO_WRAP_CELL_SX}>
@@ -305,14 +307,14 @@ export default async function ErrorsListPage({
                       component="div"
                       sx={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}
                     >
-                      {event.title}
+                      {truncateText(event.title)}
                     </Typography>
                     <Typography
                       variant="caption"
                       color="text.secondary"
                       sx={{ overflowWrap: 'anywhere' }}
                     >
-                      {truncateMessage(event.message)}
+                      {truncateText(event.message)}
                     </Typography>
                   </CardActionArea>
                 </Card>
