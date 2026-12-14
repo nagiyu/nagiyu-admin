@@ -2,7 +2,7 @@
 sources:
   - infra/lib/batch-lambda-stack.ts
   - batch/src/alarm-ingest.ts
-sources_hash: 8c1ab63c35756673492e2e7e0f64d86b4b3c73246edf1b4c58f99830d92a1329
+sources_hash: 98b8792d66a0e236cde4663c87f3db0339c02101259f8a78baa70cc186aacc0b
 ---
 
 # alarm-ingest
