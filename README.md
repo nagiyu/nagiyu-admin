@@ -58,7 +58,7 @@ npm run capture -- --screen errors  # 画面を絞る (繰り返して複数指�
 | `CAPTURE_CHROMIUM_PATH` | Playwright の版に合うブラウザが無い環境で、ほかの Chromium を使う |
 
 - 画面と状態は `capture/src/service.ts`、データは `capture/src/admin-data.ts` にある。状態を足したら、画面の仕様の「画面の見た目」にも同じ名前で足す
-- admin はエラーの履歴を DynamoDB から読み、インメモリの DB への切り替えを持たない。撮影では、偽の DynamoDB (`capture/fake-aws/admin-fake-ddb.js`) を補助のプロセスとして起動し、web をそこへ向ける
+- admin はエラーの履歴を DynamoDB から読み、インメモリの DB への切り替えを持たない。撮影では、偽の DynamoDB (`capture/fake-aws/admin-fake-ddb.js`) を補助のプロセスとして起動し、web をそこへ向ける。web の E2E (`web/tests/e2e/`) も同じスクリプトを使い、`web/playwright.config.ts` が起動して `globalSetup` が履歴を投入する
 - ファイル名は `<画面>-<状態>-<端末>.png` で、画面の名前は `docs/specs/screen/` の文書の名前にそろえる
 - 同じ環境なら同じ画像になるよう、見た目を固定している。ブラウザの版やフォントが違うと、文字の幅が変わって、折り返しの位置がずれることがある。差分が出たら、画面を変えたせいか、環境のせいかを分けてから載せる
 
