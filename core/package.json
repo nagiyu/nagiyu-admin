@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@aws-sdk/lib-dynamodb": "^3.1063.0",
-    "@nagiyu/aws": "^0.2.1",
+    "@nagiyu/aws": "^0.4.0",
     "@nagiyu/common": "^0.2.1",
     "sns-validator": "^0.3.5"
   },
