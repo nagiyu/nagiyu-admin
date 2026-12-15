@@ -11,12 +11,10 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  // eslint-disable-next-line no-restricted-imports -- sx={{ minWidth }} と size="small" の組み合わせが必要なため MUI TextField を利用する
-  TextField,
   Typography,
 } from '@mui/material';
 import { formatJstDateTime, hasPermission } from '@nagiyu/common';
-import { AccessDeniedView, ErrorAlert } from '@nagiyu/ui';
+import { AccessDeniedView, ErrorAlert, TextField } from '@nagiyu/ui';
 import type { ErrorEvent, ErrorSeverity } from '@nagiyu/common';
 import { getDynamoDBDocumentClient } from '@nagiyu/aws';
 import { createErrorEventReader, type ListErrorEventsQuery } from '@nagiyu/admin-core';
@@ -172,13 +170,15 @@ export default async function ErrorsListPage({
               gap: 2,
             }}
           >
-            <TextField
-              name="serviceId"
-              label="サービス ID"
-              defaultValue={params.serviceId ?? ''}
-              size="small"
-              sx={{ minWidth: 200 }}
-            />
+            <Box sx={{ minWidth: 200 }}>
+              <TextField
+                name="serviceId"
+                label="サービス ID"
+                defaultValue={params.serviceId ?? ''}
+                size="sm"
+                fullWidth
+              />
+            </Box>
             <Box sx={{ minWidth: 200 }}>
               <PeriodFilterSelect
                 defaultValue={periodValue}
