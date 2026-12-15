@@ -103,7 +103,7 @@ export default async function ErrorDetailPage({
         </Button>
       </Box>
 
-      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 2, mb: 2 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 2, mb: 2 }}>
         <Chip label={event.severity} size="small" color={SEVERITY_COLORS[event.severity]} />
         <Typography variant="h5" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {event.title}
