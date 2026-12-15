@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: acdd2db55e2efdfafaac5ef4a0fc0c8d170d5020cc787db91ef765bc4458de84
+sources_hash: 46b9933204562edfce43d6396bbf2d0f5ba2f508bac4ade2e86101ebcdc83e97
 ---
 
 # Admin のデプロイ先
@@ -47,10 +47,9 @@ CloudFront のスタックは `us-east-1` に固定する (CloudFront の制約)
 | `nagiyu-admin-ecr-{env}` と `nagiyu-admin-batch-ecr-{env}` への push (push の最後に確かめるマニフェストの読み取りを含む) と、ECR のログイン | イメージの push |
 | `nagiyu-auth-nextauth-secret-{env}`、`nagiyu-admin-vapid-{env}` の `secretsmanager:GetSecretValue` | `cdk diff` と `cdk deploy` に渡す context |
 | `NagiyuAdmin*` のスタックの `cloudformation:DescribeStacks` | スタックの出力の読み取り |
-| タグ `Service` が `admin`、`Environment` が環境名の CloudFront のディストリビューションの `cloudfront:CreateInvalidation` と `cloudfront:GetInvalidation` | 今のデプロイでは使わない (外すのは別に扱う) |
 | public ECR のログイン | イメージのビルド (ベースイメージの pull) |
 
-自分の資材の外に及ぶのは、auth の NextAuth のシークレットの読み取りだけである。CloudFront の権限をディストリビューションの ID ではなくタグで絞るのは、ロールのスタックが CloudFront のスタックから独立していて、ID を引けないためである。
+自分の資材の外に及ぶのは、auth の NextAuth のシークレットの読み取りだけである。
 
 ロールができるまで CI は AWS に入れないため、スタックを最初に作るときは、合成したテンプレートを人が CloudFormation の画面から上げる。
 

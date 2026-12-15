@@ -27,7 +27,7 @@ export interface GitHubActionsStackProps extends cdk.StackProps {
  *
  * 権限は、デプロイが実際に使う操作を、このサービスの資材に絞って付ける。
  * CDK のデプロイは bootstrap のロールを引き受けて行い、そのほかに
- * イメージの push・シークレットの読み取り・スタックの出力の読み取り・CloudFront のキャッシュの削除・
+ * イメージの push・シークレットの読み取り・スタックの出力の読み取り・
  * public ECR へのログインを、ロールで直接行う。
  */
 export class GitHubActionsStack extends cdk.Stack {
@@ -89,18 +89,6 @@ export class GitHubActionsStack extends cdk.Stack {
           resources: [
             `arn:${cdk.Aws.PARTITION}:cloudformation:${cdk.Aws.REGION}:${cdk.Aws.ACCOUNT_ID}:stack/${service.stackPrefix}*/*`,
           ],
-        }),
-        // デプロイの後に、CloudFront のキャッシュを消して、消し終わるまで待つ (wait は GetInvalidation を呼ぶ)。
-        // ディストリビューションの ID はロールのスタックから引けないので、ディストリビューションに付くタグで自分のものに絞る
-        new iam.PolicyStatement({
-          actions: ['cloudfront:CreateInvalidation', 'cloudfront:GetInvalidation'],
-          resources: [`arn:${cdk.Aws.PARTITION}:cloudfront::${cdk.Aws.ACCOUNT_ID}:distribution/*`],
-          conditions: {
-            StringEquals: {
-              'aws:ResourceTag/Service': service.serviceName,
-              'aws:ResourceTag/Environment': environment,
-            },
-          },
         }),
         // public ECR の認証は、資材を持たない (匿名の pull の枠をアカウントの枠に替えるだけ)
         new iam.PolicyStatement({
