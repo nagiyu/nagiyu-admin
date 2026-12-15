@@ -48,6 +48,14 @@ export async function mockPush(page: Page, answer: 'granted' | 'denied'): Promis
           configurable: true,
         });
       }
+      // Playwright の WebKit は Notification を持たない。無いまま差し替えると例外で以降のモックが止まるため、器を置く
+      if (typeof window.Notification === 'undefined') {
+        Object.defineProperty(window, 'Notification', {
+          value: function Notification() {},
+          configurable: true,
+          writable: true,
+        });
+      }
       Object.defineProperty(window.Notification, 'permission', {
         get: () => read(permissionKey) ?? 'default',
         configurable: true,
