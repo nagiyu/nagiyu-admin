@@ -93,10 +93,15 @@ test.describe('エラー履歴の詳細', () => {
     const target = SEED_EVENTS[3];
     await page.goto(LIST_PATH);
 
-    await page
+    // 広い画面は表の行の「詳細」、狭い画面は縦積みのカードそのものが詳細へのリンクになる。
+    // 隠れているほうのリンクはロールで引けないので、見えているほうだけが当たる
+    const tableLink = page
       .locator('tbody tr', { hasText: target.title })
-      .getByRole('link', { name: '詳細' })
-      .click();
+      .getByRole('link', { name: '詳細' });
+    const cardLink = page
+      .locator('ul[aria-label="エラー履歴"] > li', { hasText: target.title })
+      .getByRole('link');
+    await tableLink.or(cardLink).click();
 
     await expect(page).toHaveURL(new RegExp(`/errors/${target.eventId}\\?`));
     await expect(page.getByRole('heading', { name: target.title, level: 1 })).toBeVisible();
