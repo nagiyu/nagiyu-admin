@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
   transpilePackages: resolveWorkspaceDependencies(),
   // AI エージェントから next dev を起動したときに、サービスのディレクトリへ AGENTS.md と CLAUDE.md を作らせない。エージェント向けの指示はリポジトリ直下に一本化している
   agentRules: false,
+  experimental: {
+    // agentRules とは別の仕組みで、next dev が更新の案内を AGENTS.md に書き出す。上と同じ理由で止める
+    agentUpgrade: false,
+  },
   async headers() {
     return [
       {
