@@ -3,7 +3,7 @@ sources:
   - web/src/app/forbidden/page.tsx
   - web/src/app/forbidden/ForbiddenContent.tsx
   - web/src/proxy.ts
-sources_hash: 669682286b1d497c46bef93dce79a5da01f1ed3dfc9a9964e0413da0279a3f57
+sources_hash: 39a602252e9071d07abe3ad6f16d7dc8220d27344dd9eb7923015372acf3e6a4
 ---
 
 # 権限なし画面

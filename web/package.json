@@ -22,7 +22,7 @@
     "@nagiyu/aws": "^0.2.1",
     "@nagiyu/browser": "^0.2.2",
     "@nagiyu/common": "^0.2.1",
-    "@nagiyu/nextjs": "^0.2.2",
+    "@nagiyu/nextjs": "^0.4.0",
     "@nagiyu/react": "^0.2.2",
     "@nagiyu/ui": "^0.3.0",
     "next-auth": "^5.0.0-beta.32"
