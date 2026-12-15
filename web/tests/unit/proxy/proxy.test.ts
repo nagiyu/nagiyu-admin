@@ -21,6 +21,19 @@ function buildRequest(pathname: string, roles?: string[] | null, search = '') {
   };
 }
 
+function buildTestRequest(pathname: string, testUserRoles?: string) {
+  const url = `https://admin.example.com${pathname}`;
+  const headers = new Headers();
+  if (testUserRoles !== undefined) {
+    headers.set('x-test-user-roles', testUserRoles);
+  }
+  return {
+    url,
+    nextUrl: { pathname, search: '', href: url },
+    headers,
+  };
+}
+
 describe('admin proxy', () => {
   const originalEnv = process.env;
 
@@ -77,5 +90,41 @@ describe('admin proxy', () => {
     const location = new URL(response.headers.get('location') as string);
     expect(location.origin).toBe('https://auth.example.com');
     expect(location.pathname).toBe('/signin');
+  });
+
+  describe('SKIP_AUTH_CHECK=true', () => {
+    beforeEach(() => {
+      process.env.SKIP_AUTH_CHECK = 'true';
+      delete process.env.TEST_USER_ROLES;
+    });
+
+    it('ヘッダのロールが users:read を持てば通過する', () => {
+      const response = handler(buildTestRequest('/dashboard', 'user-manager'));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    });
+
+    it('ヘッダのロールが users:read を持たなければ /forbidden へリダイレクトする', () => {
+      const response = handler(buildTestRequest('/dashboard', 'developer'));
+
+      expect(response.status).toBe(307);
+      const location = new URL(response.headers.get('location') as string);
+      expect(location.pathname).toBe('/forbidden');
+      expect(location.searchParams.get('from')).toBe('/dashboard');
+    });
+
+    it('TEST_USER_ROLES のロールで判定する', () => {
+      process.env.TEST_USER_ROLES = 'developer';
+
+      const response = handler(buildTestRequest('/dashboard'));
+
+      expect(response.status).toBe(307);
+    });
+
+    it('ロールの指定が無ければ既定ロール (admin) で通過する', () => {
+      const response = handler(buildTestRequest('/dashboard'));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    });
   });
 });

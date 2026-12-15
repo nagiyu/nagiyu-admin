@@ -10,8 +10,8 @@ import { createAuthMiddleware } from '@nagiyu/nextjs/middleware';
  * ページは元のパスを from に付けて /forbidden へリダイレクトする (createAuthMiddleware の既定)。
  * `/api` は matcher で除外しており、各 API ルートが自身で権限を判定する。
  *
- * 開発・テスト環境では、SKIP_AUTH_CHECK=true を設定することで
- * 認証チェックをスキップできます。
+ * 開発・テスト環境 (SKIP_AUTH_CHECK=true) では Auth サービスによる認証を飛ばすが、
+ * 権限の判定はテストユーザーのロール (ヘッダ `x-test-user-roles` → TEST_USER_ROLES → 既定ロール) で行う。
  */
 export default auth(
   createAuthMiddleware({
@@ -19,6 +19,8 @@ export default auth(
     requiredPermission: 'users:read',
     // /forbidden は権限なしページのリダイレクト先。権限判定の対象にするとリダイレクトがループする。
     publicPaths: ['/forbidden'],
+    // getSession() と同じ既定ロールにしないと、テストユーザーのロールの解決がセッションと食い違う。
+    defaultRoles: ['admin'],
   })
 );
 

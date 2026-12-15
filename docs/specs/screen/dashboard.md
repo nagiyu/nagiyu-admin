@@ -8,7 +8,7 @@ sources:
   - web/src/lib/notify/push-error.ts
   - web/src/app/layout.tsx
   - web/src/proxy.ts
-sources_hash: 19daddbda030d954e43a96ad5c2806c89b7a078d18bb50571aa1789a9f1983e1
+sources_hash: a2e995db7908653067abb70f29e0e6fa3bf509081e6d94e0ab8d1e376881685a
 ---
 
 # ダッシュボード画面
@@ -19,7 +19,7 @@ sources_hash: 19daddbda030d954e43a96ad5c2806c89b7a078d18bb50571aa1789a9f1983e1
 
 - パスは `/dashboard`。`/` を開くと、ここへリダイレクトする
 - ヘッダーの「Admin」(ホームに戻るリンク) から来る
-- 未ログインのときは、プロキシが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、どちらもリダイレクトしない。プロキシを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
+- 未ログインのときは、プロキシが Auth サービスのサインイン画面 (`/signin`) へリダイレクトし、ログイン後に戻る (nagiyu/nagiyu-nextjs の `docs/auth-middleware.md`)。ログインしていても `users:read` がなければ、[権限なし画面](./forbidden.md) (`/forbidden`) へリダイレクトする。`SKIP_AUTH_CHECK` が `true` のときは、サインイン画面へはリダイレクトせず、`users:read` はテストユーザーのロールで確かめる。ロールが決まらなければ `admin` とする (`getSession()` の既定ロールとそろえる)。プロキシを通ったあとにセッションが取れなかったときも、画面自身が `/signin` へリダイレクトする (戻り先は付かない)。サインイン画面の場所の環境変数 (`NEXT_PUBLIC_AUTH_URL`、`NEXTAUTH_URL`) がどちらもなければ、相対の `/signin` へ移る
 
 ## 表示の条件
 
