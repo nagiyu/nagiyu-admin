@@ -101,6 +101,42 @@ async function mockPush(
   );
 }
 
+/** 撮影の時刻。ブラウザの時計の開始時刻と、ダッシュボードの JWT の有効期限の基準に使う */
+const FIXED_TIME = '2026-02-28T01:30:00Z';
+/** テスト用セッションの有効期限の長さ。`@nagiyu/nextjs` のテスト用セッション (`SKIP_AUTH_CHECK=true`) と同じ 30 日 */
+const TEST_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** ダッシュボードの JWT の有効期限の文言の前置き */
+const SESSION_EXPIRY_LABEL = 'JWT の有効期限: ';
+
+/** 撮影の時刻を起点にしたテスト用セッションの有効期限を、画面と同じ JST の "YYYY/MM/DD HH:mm" にする */
+function fixedSessionExpiry(): string {
+  const parts = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(new Date(FIXED_TIME).getTime() + TEST_SESSION_TTL_MS));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}`;
+}
+
+/**
+ * ダッシュボードの JWT の有効期限を、撮影の時刻から決まる値に書き換える。
+ * 期限はサーバーが実時刻から作るため (ブラウザの時計の固定は届かない)、そのままでは撮るたびに変わる。
+ */
+async function fixSessionExpiry(page: Page): Promise<void> {
+  const expiry = page.getByText(SESSION_EXPIRY_LABEL, { exact: false });
+  await expiry.evaluate(
+    (el, text) => {
+      el.textContent = text;
+    },
+    `${SESSION_EXPIRY_LABEL}${fixedSessionExpiry()}`
+  );
+}
+
 const dashboard: Scenario = {
   screen: 'dashboard',
   async run(ctx) {
@@ -110,12 +146,14 @@ const dashboard: Scenario = {
     let page = await ctx.freshPage();
     await page.goto('/dashboard');
     await ready(page, 'ユーザー情報');
+    await fixSessionExpiry(page);
     await ctx.shot('default');
 
     // 通知の権限・履歴の権限がないロール
     page = await ctx.freshPage({ roles: NO_PERMISSION_ROLES });
     await page.goto('/dashboard');
     await ready(page, 'ユーザー情報');
+    await fixSessionExpiry(page);
     await ctx.shot('no-permission');
 
     // 通知を有効にできた
@@ -133,6 +171,7 @@ const dashboard: Scenario = {
     await enable(page).click();
     await page.getByText('通知を有効化しました').waitFor();
     await page.getByRole('button', { name: '通知を無効にする' }).waitFor();
+    await fixSessionExpiry(page);
     await ctx.shot('notify-enabled');
 
     // 通知を無効にできた (有効にしたあと、続けて無効にする)
@@ -148,6 +187,7 @@ const dashboard: Scenario = {
     await page.getByRole('button', { name: '通知を無効にする' }).click();
     await page.getByText('通知を無効化しました').waitFor();
     await enable(page).waitFor();
+    await fixSessionExpiry(page);
     await ctx.shot('notify-disabled');
 
     // ブラウザで通知を拒否した
@@ -157,6 +197,7 @@ const dashboard: Scenario = {
     await ready(page, 'ユーザー情報');
     await enable(page).click();
     await page.getByText('通知が拒否されました').waitFor();
+    await fixSessionExpiry(page);
     await ctx.shot('notify-denied');
 
     // ブラウザが Push に対応していない
@@ -166,6 +207,7 @@ const dashboard: Scenario = {
     await ready(page, 'ユーザー情報');
     await enable(page).click();
     await page.getByText('このブラウザはプッシュ通知に対応していません').waitFor();
+    await fixSessionExpiry(page);
     await ctx.shot('notify-unsupported');
 
     // 購読の登録 API が失敗した
@@ -185,6 +227,7 @@ const dashboard: Scenario = {
     await ready(page, 'ユーザー情報');
     await enable(page).click();
     await page.getByText('サブスクリプションの登録に失敗しました').waitFor();
+    await fixSessionExpiry(page);
     await ctx.shot('notify-failed');
   },
 };
@@ -307,6 +350,6 @@ export const service: ServiceCapture = {
     ],
   },
   defaultRoles: ['admin'],
-  fixedTime: '2026-02-28T01:30:00Z',
+  fixedTime: FIXED_TIME,
   scenarios: [dashboard, errors, errorDetail, forbidden],
 };
