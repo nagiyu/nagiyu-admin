@@ -166,7 +166,14 @@ async function main(): Promise<void> {
         ? { executablePath: process.env.CAPTURE_CHROMIUM_PATH }
         : {}),
       // GPU とフォントのヒンティングによる描画の揺れを避け、同じ環境なら同じ画像にする
-      args: ['--disable-gpu', '--font-render-hinting=none', '--disable-lcd-text'],
+      args: [
+        '--disable-gpu',
+        '--font-render-hinting=none',
+        '--disable-lcd-text',
+        '--disable-skia-runtime-opts',
+        '--disable-partial-raster',
+        '--force-color-profile=srgb',
+      ],
     });
     try {
       for (const scenario of scenarios) {
