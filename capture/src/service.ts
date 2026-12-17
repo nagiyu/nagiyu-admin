@@ -129,12 +129,9 @@ function fixedSessionExpiry(): string {
  */
 async function fixSessionExpiry(page: Page): Promise<void> {
   const expiry = page.getByText(SESSION_EXPIRY_LABEL, { exact: false });
-  await expiry.evaluate(
-    (el, text) => {
-      el.textContent = text;
-    },
-    `${SESSION_EXPIRY_LABEL}${fixedSessionExpiry()}`
-  );
+  await expiry.evaluate((el, text) => {
+    el.textContent = text;
+  }, `${SESSION_EXPIRY_LABEL}${fixedSessionExpiry()}`);
 }
 
 const dashboard: Scenario = {
