@@ -1,6 +1,6 @@
 ---
 name: exploratory-test
-description: Admin の探索的テストの、サービスに固有の部分。探索的テストの Issue を進めるとき、Admin をローカルで起動してブラウザで探索するとき、探索担当のサブエージェントに Admin の起動の手順と勘所を渡すときに使う。探索担当に渡すパス、起動の手順と勘所、偽の DynamoDB とエラー履歴の投入のスクリプトを持つ。
+description: Admin の探索的テストの、サービスに固有の部分。探索的テストの Issue を進めるとき、Admin をローカルで起動してブラウザで探索するとき、探索担当のサブエージェントに Admin の起動の手順と勘所を渡すときに使う。探索担当に渡すパス、起動の手順と勘所、エラー履歴の投入のスクリプトを持つ。
 ---
 
 # 探索的テスト (Admin)
@@ -30,7 +30,7 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 
 `.env.test` に `USE_IN_MEMORY_DB` が無く、足してもエラー履歴の seed 手段が無い。偽の DynamoDB に向けて履歴を投入する。`.env.test` は E2E 用に偽の DynamoDB (`http://127.0.0.1:18201`、テーブル名 `errors-e2e` / `admin-e2e`) を向いており、ダミーの AWS の鍵と VAPID の鍵も入っている。
 
-1. 偽の DynamoDB を起動する: `FAKE_DDB_PORT=<F> node <SCRIPTS>/fake-aws/admin-fake-ddb.js` (`setsid` で起動し、グループ ID を控える)。`<F>` を 18201 以外にしたときは、手順 3 で `AWS_ENDPOINT_URL_DYNAMODB` を足して上書きする
+1. 偽の DynamoDB を起動する: `FAKE_DDB_PORT=<F> node <ROOT>/capture/fake-aws/admin-fake-ddb.js` (`setsid` で起動し、グループ ID を控える)。`<F>` を 18201 以外にしたときは、手順 3 で `AWS_ENDPOINT_URL_DYNAMODB` を足して上書きする
 2. 履歴を投入する: `ERROR_EVENTS_TABLE_NAME=errors-e2e FAKE_DDB_URL=http://127.0.0.1:<F> node <SCRIPTS>/fake-aws/admin-seed.js`。テーブル名は `.env.test` に揃える。既定は mapper が受け付ける値だけ (source は `application`)。範囲外の severity を 1 件入れて不正データの挙動を見るときは、`SEED_INVALID=1` を付ける。範囲外の値は、一覧 API の `unreadable` に入り、画面には警告が出る
 3. web を、`.env.test` に次を足して起動する。
 
@@ -63,7 +63,6 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 
 | パス | 内容 |
 |---|---|
-| `scripts/fake-aws/admin-fake-ddb.js` | Admin 用の最小の DynamoDB。起動方法、対応する API、管理用エンドポイントは先頭に書いてある |
 | `scripts/fake-aws/admin-seed.js` | 偽の DynamoDB へのエラー履歴の投入 |
 
-偽の DynamoDB は、画面の撮影 (#29) も補助のプロセスとして使う。同じものを、ここ 1 か所に持つ。
+偽の DynamoDB は、画面の撮影と web の E2E と共用し、`capture/fake-aws/admin-fake-ddb.js` の 1 か所に持つ。起動方法、対応する API、管理用エンドポイントは、その先頭に書いてある。

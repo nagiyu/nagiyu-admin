@@ -1,4 +1,6 @@
-// admin のエラー履歴を撮影するための、最小の DynamoDB 互換サーバー。
+// admin のエラー履歴を入れるための、最小の DynamoDB 互換サーバー。
+// 画面の撮影 (capture/src/service.ts)、web の E2E (web/playwright.config.ts)、
+// 探索的テスト (.claude/skills/exploratory-test) が、この 1 か所を共用する。
 // admin はインメモリ DB の切り替えを持たず、履歴を入れる手段も DynamoDB 経由しかない。
 // 実 AWS に向けると読み書きが拒否されて画面が空になるため、こちらに向けて履歴を投入する。
 //
@@ -8,7 +10,7 @@
 // 対応 API: PutItem / GetItem / DeleteItem / Scan / Query (キー条件は =, <, <=, >, >=, BETWEEN, begins_with。
 //           GSI は AllByOccurredAt だけ。FilterExpression は評価しない)
 // 管理用エンドポイント:
-//   POST /__seed  {table, items}  AttributeValue 形式の items を追加する (撮影の定義が使う)
+//   POST /__seed  {table, items}  AttributeValue 形式の items を追加する (撮影の定義、E2E の seed、探索的テストの admin-seed.js が使う)
 //   POST /__reset                 全テーブルを空にする
 //   GET  /__dump                  全テーブルの中身
 //   GET  /__log                   受けたリクエストの記録
