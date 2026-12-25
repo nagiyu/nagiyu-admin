@@ -45,11 +45,22 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 
 - 偽の DynamoDB は GetItem に対応していて、詳細ページと詳細 API も動く。`POST /__reset` で全テーブルを空にできる (入れ直すときに使う)。
 - キー: PK=`ERROR_EVENT#<サービス>`、SK と GSI1SK=`OCCURRED#<iso>#<id>`、GSI1PK=`ERROR_EVENT_ALL`、GSI 名 `AllByOccurredAt`。
-- ロールは `x-test-user-roles` でサーバーとクライアントのセッションの両方に効く。空のロールは表現できず、既定の admin に戻る。
+- `SKIP_AUTH_CHECK=true` のとき、ロールは `x-test-user-roles` でサーバーとクライアントのセッションの両方に効き、空のロールは表現できない (既定の admin に戻る)。
 - 一覧の期間の既定は 24 時間。seed の全件を見るときは `?period=all` を付ける。
-- Push は headless の chromium では使えない。`addInitScript` で `PushManager.prototype.subscribe`・`getSubscription`・`permissionState` と、`Notification.permission`・`Notification.requestPermission` をモックする。購読の有無を sessionStorage に持たせると、再読み込みしても残せる。
+- Push の購読は headless の chromium では使えない。`addInitScript` で `PushManager.prototype.subscribe`・`getSubscription`・`permissionState` と、`Notification.permission`・`Notification.requestPermission` をモックする。購読の有無を sessionStorage に持たせると、再読み込みしても残せる。
 - 登録 API は、購読の endpoint のホストを許可リストで確かめる。モックの endpoint は `https://fcm.googleapis.com/fcm/send/...` の形にする。許可外のホストだと 400 になる。
-- `.env.test` の `SKIP_AUTH_CHECK=true` では、ミドルウェアの判定 (`users:read` と `/forbidden` へのリダイレクト) がすべて飛ぶ。ローカルでは試せない。
+- Service Worker の受信側 (`push` イベント) は、本物の `/sw-push.js` に自作のイベントを流して見る。
+    - `.env.test` のまま (`SKIP_AUTH_CHECK=true`) 起動して行う。`SKIP_AUTH_CHECK=` で起動したときは、`/sw-push.js` もリダイレクトされるので、`users:read` を持つロールの Cookie が無いと登録に失敗する。
+    - `/sw-push.js` は `navigator.serviceWorker.register` で登録する。`navigator.serviceWorker` ごと差し替える E2E のモック (`web/tests/e2e/support/push-mock.ts` の `mockPush`) は使わない。
+    - 新しい context で、`register` を呼ぶ前に `context.waitForEvent('serviceworker')` を待ち始める (`page` の側では取れない)。
+    - 取れた worker の中で `self.registration.showNotification` を差し替えてから、`self.dispatchEvent(new PushEvent('push', { data: '...' }))` を流すと、渡した題名とオプションを見られる。headless では通知の許可が無く、差し替えないと `showNotification` が例外になる。
+    - 自作のイベントでは `event.waitUntil` が `InvalidStateError` を投げる。worker の捕まらない例外として出るもので、`sw-push.js` の不具合ではない。
+- `.env.test` の `SKIP_AUTH_CHECK=true` では、`web/src/middleware.ts` があるブランチなら、サインインへのリダイレクトと `users:read` の判定 (`/forbidden` へのリダイレクト) の両方が飛ぶ。`web/src/proxy.ts` があるブランチなら、飛ぶのはサインインへのリダイレクトだけで、`users:read` の判定は `x-test-user-roles` のロールで試せる。飛ぶ判定は、次の手順で試せる。
+    - `next dev` の起動に `SKIP_AUTH_CHECK=` (空) を足す。動いている `next dev` は止めてから起動し直す。空でも設定済みなので、`.env.test` の値で上書きされない。
+    - セッションの Cookie を自作する。値は、`<ROOT>/node_modules/next-auth/jwt.js` を絶対パスで `import` し、`encode` に `secret` (`.env.test` の `AUTH_SECRET`)、`salt` (Cookie の名前)、`token: { sub, userId, email, name, roles }` を渡して作る。Cookie の名前は `__Secure-authjs.session-token`。
+    - Playwright では `context.addCookies([{ name, value, url: 'https://localhost', secure: true }])` で入れると、`http://localhost:<W>` にも送られる。
+    - ロールは `x-test-user-roles` ではなく `token` の `roles` で決まり、空の配列も使える。`users:read` の無いロールでページを開くと、`/forbidden?from=...` へ移る。
+    - Cookie が無ければ Auth の `/signin` へ移るが、Auth は動いていないので、ブラウザの遷移は失敗する。行き先は `context.request.get(url, { maxRedirects: 0 })` の `location` で見る。
 - 一覧 API が 500 を返すと、同じ errors テーブルへ `serviceId=admin` の事象が書かれ、一覧の件数が変わる。比較の前に `POST /__reset` で消して、seed を入れ直す。
 - 偽の DynamoDB の `/__log` で、GetItem と Query のキーを見られる。
 - ダミーの VAPID 鍵の組は `node_modules/.bin/web-push generate-vapid-keys --json` で作れる。
