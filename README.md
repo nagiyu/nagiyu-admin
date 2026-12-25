@@ -64,9 +64,9 @@ env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_
 ログに出る URL (既定は `http://localhost:3000`) を開くと、ダッシュボードと、エラー履歴の一覧と詳細が見られる。
 
 - ダッシュボードを開くだけなら、偽の DynamoDB の起動と履歴の投入は要らない
-- `env -u` で、手元のシェルにある AWS の認証と接続先の変数を外す。`.env.test` は設定済みの環境変数を上書きしないので、残っていると、手元の認証や接続先のほうが使われる
-- `NODE_ENV=development` は、`.env.test` の `NODE_ENV=test` ではなく、開発サーバーの `development` で動かすために渡す
-- 履歴は偽の DynamoDB のメモリにあり、止めると消える。偽の DynamoDB を起動し直したら、履歴も投入し直す (web は動かしたままでよい)。動かしたまま投入し直すと、履歴が重なる
+- `env -u` で、手元のシェルにある AWS の認証と接続先の変数を外す。`.env.test` は設定済みの環境変数を上書きしないので、残っていると、手元の認証や接続先が使われることがある
+- `DOTENV_CONFIG_PATH=.env.test` は、`web/` を基準に読まれる (npm が `web/` で `next dev` を動かすため)。`.env.test` の `NODE_ENV=test` で開発サーバーが動かないよう、`NODE_ENV=development` を先に渡しておく
+- 履歴は偽の DynamoDB のメモリにあり、止めると消える。偽の DynamoDB を起動し直したら、履歴も投入し直す (web は動かしたままでよい)。偽の DynamoDB を起動し直さずに投入し直すと、履歴が重なる
 - 投入する履歴の中身は、`.claude/skills/exploratory-test/scripts/fake-aws/admin-seed.js` の先頭にある
 - 画面を見るときの勘所は、`.claude/skills/exploratory-test/SKILL.md` の「勘所」にある
 
