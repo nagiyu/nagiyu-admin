@@ -38,6 +38,32 @@ core の契約テスト (`test:contract`) は、DynamoDB Local が要る。
 
 PR では `.github/workflows/check.yml` が検査を流す。
 
+## 手元での起動
+
+手元で web を起動して画面を見る。web の E2E が使う `web/.env.test` をそのまま使い、認証の確認を飛ばして admin のロールで開き、エラーの履歴は偽の DynamoDB から読む。Auth サービスも AWS も要らない。「開発」のとおり、ルートで `npm ci` し、core を先にビルドしておく。
+
+偽の DynamoDB と web は動かしたままにするので、ターミナルを分ける。どれもルートから始める。
+
+```sh
+# ターミナル 1: 偽の DynamoDB
+node capture/fake-aws/admin-fake-ddb.js
+```
+
+```sh
+# ターミナル 2: エラーの履歴を投入してから、web を起動する
+ERROR_EVENTS_TABLE_NAME=errors-e2e node .claude/skills/exploratory-test/scripts/fake-aws/admin-seed.js
+cd web
+env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_ENDPOINT_URL_DYNAMODB \
+  NODE_ENV=development DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS="--require dotenv/config" npm run dev
+```
+
+ログに出る URL (既定は `http://localhost:3000`) を開くと、ダッシュボードと、エラー履歴の一覧と詳細が見られる。
+
+- ダッシュボードを開くだけなら、偽の DynamoDB の起動と履歴の投入は要らない
+- `env -u` で手元の AWS の変数を外すのは、`.env.test` が設定済みの環境変数を上書きしないため。外すと、`.env.test` のダミーの鍵で偽の DynamoDB に繋がる
+- 履歴は偽の DynamoDB のメモリにあり、止めると消える。偽の DynamoDB を起動し直したときだけ、履歴も投入し直す
+- 投入する履歴の中身と、画面を見るときの勘所は、`.claude/skills/exploratory-test/SKILL.md` にある
+
 ## 画面の撮影
 
 `docs/images/screen/` の画像は、手で撮らず、`capture/` で撮る。web をビルドして起動し、偽の DynamoDB に入れたエラーの履歴と差し替えた API の応答で状態を作って、スマホと PC の幅で撮る。web を動かすため、ルートと `capture/` の両方で `npm ci` が要り、core を先にビルドしておく。
