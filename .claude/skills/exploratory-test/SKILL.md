@@ -49,14 +49,14 @@ description: Admin の探索的テストの、サービスに固有の部分。�
 - 一覧の期間の既定は 24 時間。seed の全件を見るときは `?period=all` を付ける。
 - Push の購読は headless の chromium では使えない。`addInitScript` で `PushManager.prototype.subscribe`・`getSubscription`・`permissionState` と、`Notification.permission`・`Notification.requestPermission` をモックする。購読の有無を sessionStorage に持たせると、再読み込みしても残せる。
 - 登録 API は、購読の endpoint のホストを許可リストで確かめる。モックの endpoint は `https://fcm.googleapis.com/fcm/send/...` の形にする。許可外のホストだと 400 になる。
-- `.env.test` の `SKIP_AUTH_CHECK=true` では、`web/src/middleware.ts` があるブランチなら、サインインへのリダイレクトと `users:read` の判定 (`/forbidden` へのリダイレクト) の両方が飛ぶ。`web/src/proxy.ts` があるブランチなら、飛ぶのはサインインへのリダイレクトだけで、`users:read` の判定は `x-test-user-roles` のロールで試せる。飛ぶ判定は、次の手順で試せる。
+- `.env.test` の `SKIP_AUTH_CHECK=true` では、`web/src/middleware.ts` があるブランチなら、サインインへのリダイレクトと `users:read` の判定 (`/forbidden` へのリダイレクト) の両方が飛ぶ。`web/src/proxy.ts` があるブランチなら、飛ぶのはサインインへのリダイレクトだけで、`users:read` の判定は `x-test-user-roles` のロールで試せる。飛ぶ判定と、ロールが空のときの判定は、次の手順で試せる。
     - `next dev` の起動に `SKIP_AUTH_CHECK=` (空) を足す。空でも設定済みとして扱われ、`.env.test` の値で上書きされない。切り替えるときは、動いている `next dev` を止めてから起動し、試し終えたら、足さずに起動し直す。
     - セッションの Cookie を自作する。値は、`<ROOT>/node_modules/next-auth/jwt.js` を絶対パスで `import` し、`encode` に `secret` (`.env.test` の `AUTH_SECRET`)、`salt` (Cookie の名前)、`token: { sub, userId, email, name, roles }` を渡して作る。`sub` と `userId` は同じ値でよく、`roles` はロールの ID の配列にする。Cookie の名前は、`next dev` では `__Secure-authjs.session-token` (正本は nagiyu/nagiyu-nextjs の `docs/auth-config.md`)。
     - Playwright では `context.addCookies([{ name, value, url: 'https://localhost', secure: true }])` で入れると、`http://localhost:<W>` にも送られる。名前が `__Secure-` で始まるので、`secure: true` が要る。
-    - ロールは `x-test-user-roles` ではなく `token` の `roles` で決まり、空の配列も使える。移り先の正しい形は、権限が無いときは `docs/specs/term/permission.md`、未ログインのときは `docs/specs/screen/dashboard.md` にある。
+    - ロールは `x-test-user-roles` ではなく `token` の `roles` で決まり、空の配列も使える。移り先の正しい形は、`users:read` が無いときは `docs/specs/term/permission.md`、未ログインのときは nagiyu/nagiyu-nextjs の `docs/auth-middleware.md` にある。
     - Cookie が無いときの移り先の Auth は動いていないので、ブラウザの遷移は失敗する。行き先は `context.request.get(url, { maxRedirects: 0 })` の `location` で見る。
 - Service Worker の受信側 (`push` イベント) は、本物の `/sw-push.js` に自作のイベントを流して見る。
-    - `SKIP_AUTH_CHECK=true` のまま (「起動の手順」のとおり) 起動して行う。`SKIP_AUTH_CHECK=` で起動したときは、`/sw-push.js` もリダイレクトされるので、`users:read` を持つロールの Cookie が無いと登録に失敗する。
+    - `.env.test` の `SKIP_AUTH_CHECK=true` を変えずに起動して行う。`SKIP_AUTH_CHECK=` で起動したときは、`/sw-push.js` もリダイレクトされるので、`users:read` を持つロールの Cookie が無いと登録に失敗する。
     - `/sw-push.js` は `navigator.serviceWorker.register` で登録する。`navigator.serviceWorker` ごと差し替える E2E のモック (`web/tests/e2e/support/push-mock.ts` の `mockPush`) は使わない。
     - 新しい context で Admin のページを開き、`register` を呼ぶ前に `context.waitForEvent('serviceworker')` を待ち始める (`page` の側では取れない)。
     - 取れた worker の中で `self.registration.showNotification` を差し替えてから、`self.dispatchEvent(new PushEvent('push', { data: '{"title":"T","body":"B"}' }))` のように JSON の文字列を流すと、渡した題名とオプションを見られる。headless では `grantPermissions` を使っても、worker の中では通知の許可が無いままで、差し替えないと `showNotification` が例外になる。
