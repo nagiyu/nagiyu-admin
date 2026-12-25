@@ -42,7 +42,7 @@ PR では `.github/workflows/check.yml` が検査を流す。
 
 手元で web を起動して画面を見る。web の E2E が使う `web/.env.test` を使い、認証の確認を飛ばして admin のロールで開き、エラーの履歴は偽の DynamoDB から読む。Auth サービスも AWS も要らない。「開発」のとおり、ルートで `npm ci` し、core を先にビルドしておく。
 
-偽の DynamoDB と web は動かしたままにするので、ターミナルを分ける。どれもルートから始める。
+偽の DynamoDB と web は動かしたままにするので、ターミナルを分ける。コマンドはすべてルートで流す。
 
 ```sh
 # ターミナル 1: 偽の DynamoDB
@@ -56,17 +56,19 @@ ERROR_EVENTS_TABLE_NAME=errors-e2e node .claude/skills/exploratory-test/scripts/
 
 ```sh
 # ターミナル 2: web を起動する
-cd web
 env -u AWS_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_ENDPOINT_URL_DYNAMODB \
-  NODE_ENV=development DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS="--require dotenv/config" npm run dev
+  NODE_ENV=development DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS="--require dotenv/config" \
+  npm run dev --workspace=@nagiyu/admin
 ```
 
-ログに出る URL (既定は `http://localhost:3000`) を開くと、ダッシュボードと、エラーの履歴の一覧と詳細が見られる。
+ログに出る URL (既定は `http://localhost:3000`) を開くと、ダッシュボードと、エラー履歴の一覧と詳細が見られる。
 
 - ダッシュボードを開くだけなら、偽の DynamoDB の起動と履歴の投入は要らない
-- `env -u` は、手元のシェルにある AWS の認証と接続先の変数を外す。`.env.test` は設定済みの環境変数を上書きしないので、残っていると、`.env.test` のダミーの鍵と偽の DynamoDB の接続先が使われないことがある。`NODE_ENV=development` も同じ理由で、`.env.test` の `NODE_ENV=test` より先に渡す
-- 履歴は偽の DynamoDB のメモリにあり、止めると消える。偽の DynamoDB を起動し直したら、履歴も投入し直す。動かしたまま投入し直すと、履歴が重なる
-- 投入する履歴の中身は、投入のスクリプト (`admin-seed.js`) の先頭に、画面を見るときの勘所は、`.claude/skills/exploratory-test/SKILL.md` にある
+- `env -u` で、手元のシェルにある AWS の認証と接続先の変数を外す。`.env.test` は設定済みの環境変数を上書きしないので、残っていると、手元の認証や接続先のほうが使われる
+- `NODE_ENV=development` は、`.env.test` の `NODE_ENV=test` ではなく、開発サーバーの `development` で動かすために渡す
+- 履歴は偽の DynamoDB のメモリにあり、止めると消える。偽の DynamoDB を起動し直したら、履歴も投入し直す (web は動かしたままでよい)。動かしたまま投入し直すと、履歴が重なる
+- 投入する履歴の中身は、`.claude/skills/exploratory-test/scripts/fake-aws/admin-seed.js` の先頭にある
+- 画面を見るときの勘所は、`.claude/skills/exploratory-test/SKILL.md` の「勘所」にある
 
 ## 画面の撮影
 
